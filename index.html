@@ -125,7 +125,7 @@
   .modal .mx { font-size: 13px; color: #9BA1AC; line-height: 1.9; white-space: pre-line; text-align: left; }
   .modal .mbtns { display: flex; gap: 10px; margin-top: 16px; }
   .modal .mbtns .primary { margin-top: 0; height: 46px; }
-  .modal .mbtns .ghost { height: 46px; flex: 0 0 auto; }
+  .modal .mbtns .ghost { height: 46px; flex: 0 0 auto; min-width: 86px; }
 
   .foot { font-size: 11px; color: #5E646E; text-align: center; margin-top: 6px; }
   .dim { color: #8A8F9A; font-size: 12px; }
@@ -191,6 +191,16 @@
     </div>
 
     <div class="card">
+      <div class="row between">
+        <div class="grow">
+          <div class="name" style="font-size:15px;">转生 · 血脉</div>
+          <div class="dim" id="homeRb" style="margin-top:3px;line-height:1.6;">Lv.99 解锁</div>
+        </div>
+        <button class="ghost" id="rbOpen" type="button" style="padding:5px 12px;font-size:12px;">打开面板 ›</button>
+      </div>
+    </div>
+
+    <div class="card">
       <div class="row between" style="margin-bottom:2px;">
         <div class="name" style="font-size:15px;">属性</div>
         <div class="dim">基础 + 装备</div>
@@ -220,6 +230,7 @@
         <span class="v" id="stSteal">0%</span>
       </div>
       <div id="setBox" style="display:none;margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.07);font-size:12px;line-height:1.75;"></div>
+      <div id="linBox" style="display:none;margin-top:8px;padding-top:9px;border-top:1px solid rgba(255,255,255,.07);font-size:12px;line-height:1.75;"></div>
     </div>
 
     <div class="card">
@@ -246,7 +257,7 @@
       </div>
       <div class="row between" style="margin-top:12px;">
         <div class="dim">遇敌规则</div>
-        <div class="dim" style="text-align:right;line-height:1.6;">普通怪 Lv.±10<br>BOSS 基础 1%（等级完全随机）<br>小怪 8% 掉装备 · BOSS 掉 1~5 件且保底紫装<br>0.1% 遇到赤焰狼（同级·永恒等阶，打赢掉蛋，孵 10 场）<br>黑装会随击杀 / 出手 / 闪避自动成长<br>同名套装：金装「炽炎（满套吸血 20%）/ 霜语（满套真伤 20%）」<br>黑装「永夜」每多一件多一条效果，满套双重攻击</div>
+        <div class="dim" style="text-align:right;line-height:1.6;">普通怪 Lv.±10<br>BOSS 基础 1%（等级完全随机）<br>小怪 8% 掉装备 · BOSS 掉 1~5 件且保底紫装<br>0.1% 遇到赤焰狼（同级·永恒等阶，打赢掉蛋，孵 10 场）<br>黑装会随击杀 / 出手 / 闪避自动成长<br>同名套装：金装「炽炎（满套吸血 20%）/ 霜语（满套真伤 20%）」<br>黑装「永夜」每多一件多一条效果，满套双重攻击<br>Lv.99 可转生：清空进度，抽一条随机血脉永久叠加成长曲线</div>
       </div>
       <div class="dim" style="margin-top:8px;text-align:right;">距上次 BOSS <span style="color:#E1B98F" id="pityTxt">0</span> 场 · 当前概率 <span style="color:#E1B98F" id="bossPctTxt">1%</span></div>
     </div>
@@ -292,6 +303,43 @@
     </div>
   </section>
 
+  <!-- ========== 3.5 转生 ========== -->
+  <section id="screenReborn" class="screen">
+    <div class="row between">
+      <div class="name" style="font-size:16px;">转生 · 血脉</div>
+      <button class="ghost" id="rbBack" type="button" style="padding:5px 12px;font-size:12px;">返回</button>
+    </div>
+    <div class="sub" style="margin-top:6px;">Lv.99 转生一次，等级 / 金币 / 装备 / 背包 / 宠物全部清空，换来一条随机血脉。<br>血脉永久叠加：转生多少次，成长曲线就叠多少层。</div>
+
+    <div class="card">
+      <div class="row between">
+        <div class="name" style="font-size:15px;">血脉</div>
+        <div class="dim" id="rbCount">转生 0 次</div>
+      </div>
+      <div id="rbTotal" style="margin-top:8px;font-size:12.5px;line-height:1.8;color:#E1B98F;"></div>
+      <div id="rbList" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="row between" style="margin-bottom:4px;">
+        <div class="name" style="font-size:15px;">转生条件</div>
+        <div class="dim" id="rbCond">Lv.1 / 99</div>
+      </div>
+      <div class="bar exp"><i id="rbBar" style="width:0%"></i></div>
+      <div class="dim" id="rbHint" style="margin-top:8px;line-height:1.7;"></div>
+    </div>
+
+    <div class="card">
+      <div class="name" style="font-size:15px;margin-bottom:6px;">血脉品阶</div>
+      <div id="rbTiers" style="font-size:12px;line-height:1.95;"></div>
+      <div class="dim" style="margin-top:8px;line-height:1.7;">品阶越高成长曲线越陡，附加词条也越多；抽到的血脉不会消失。</div>
+    </div>
+
+    <div class="fightbar">
+      <button class="primary" id="rbGo" type="button">转生</button>
+    </div>
+  </section>
+
   <!-- ========== 弹窗 ========== -->
   <div class="modal" id="modal">
     <div class="card">
@@ -331,6 +379,7 @@
     },
     growth: { expBase: 30, expStep: 20 },
     economy: { potionCost: 30, potionHeal: 0.35, sellBase: 10, sellPerTier: 6, sellPerQ: 15, perfectGold: 0.3,
+      startGold: 80, rebornGold: 30,
       // 强化：每级 +10% 基础属性，最高 +10
       upBase: 12, upPerTier: 6, upPerQ: 5, upGrowth: 1.22, upMax: 20, upStep: 0.1 },
     // 黑装（永恒）= 可成长装备：穿着打怪攒条件，达标就升一级
@@ -388,6 +437,26 @@
       petAtkMul: 0.8,       // 但伤害低一点，是“试炼”不是“送死”
       bossMinQuality: 3     // BOSS 掉落保底品质：3 = 紫
     },
+    // 转生：Lv.99 才能转，清空进度换取一条随机「血脉」
+    // 血脉不改变装备，只抬高每级的基础成长曲线，还会带 0~3 条附加词条
+    reborn: {
+      minLv: 99,
+      w: [38, 26, 17, 10, 6, 2.5, 0.5],   // 血脉品阶权重：白/绿/蓝/紫/金/红/黑
+      atkStep: 0.07,    // 攻击成长倍率 = 1 + 0.07 × (档位 + 1)
+      hpStep: 0.05,     // 生命成长倍率 = 1 + 0.05 × (档位 + 1)
+      affixN: [0, 0, 1, 1, 2, 2, 3],      // 各档带几条词条
+      affixPool: [
+        { k: 'crit',    name: '暴击',   per: 3 },
+        { k: 'steal',   name: '吸血',   per: 3 },
+        { k: 'dr',      name: '减伤',   per: 2.5 },
+        { k: 'dodge',   name: '闪避',   per: 2.5 },
+        { k: 'atkPct',  name: '攻击',   per: 6 },
+        { k: 'hpPct',   name: '生命',   per: 6 },
+        { k: 'goldPct', name: '金币',   per: 10 },
+        { k: 'expPct',  name: '经验',   per: 10 },
+        { k: 'dropPct', name: '掉宝率', per: 8 }
+      ]
+    },
     quality: [
       { name: '普通', color: '#9BA1AC', mul: 1.00 },
       { name: '精良', color: '#6FBF73', mul: 1.18 },
@@ -401,6 +470,19 @@
 
   const SAVE_KEY = 'hero_grow_v3';
   const OLD_KEY = 'hero_grow_v2';
+
+  // 血脉名字：按品阶各给两个候选，抽的时候随机取一个
+  const LINEAGE_NAMES = [
+    ['凡血', '庸骨'],
+    ['苍狼', '青藤'],
+    ['青鸾', '碧潮'],
+    ['紫电', '玄冥'],
+    ['金乌', '朝阳'],
+    ['赤霄', '焚天'],
+    ['玄天', '混沌']
+  ];
+  const LIN_LABEL = { atkPct: '攻击', hpPct: '生命', crit: '暴击', dr: '减伤',
+    dodge: '闪避', steal: '吸血', goldPct: '金币', expPct: '经验', dropPct: '掉宝率' };
 
   // 套装索引：金装两套随机出，黑装只有一套
   const SET_BY_KEY = {};
@@ -475,9 +557,10 @@
       name: '无名勇者',
       look: { style: 0, hair: 1, skin: 0, outfit: 0, weapon: 0 },
       level: 1, exp: 0,
-      gold: 80, potions: 2,
+      gold: CONFIG.economy.startGold, potions: 2,
       kills: 0, bossKills: 0, bestLv: 0, sinceBoss: 0,
       eggLeft: 0, petOwned: false,
+      reborns: 0, lineages: [], lineageBest: -1,
       equip: { weapon: null, armor: null, trinket: null, wing: null, pet: null },
       bag: [], nextId: 1
     };
@@ -509,6 +592,22 @@
       if (typeof st.sinceBoss !== 'number') st.sinceBoss = 0;
       if (typeof st.eggLeft !== 'number') st.eggLeft = 0;
       if (typeof st.petOwned !== 'boolean') st.petOwned = !!st.equip.pet;
+      // 转生数据：老存档没有就当没转过
+      if (typeof st.reborns !== 'number') st.reborns = 0;
+      if (typeof st.lineageBest !== 'number') st.lineageBest = -1;
+      const cleanLin = function (L) {
+        if (!L || typeof L !== 'object' || !Array.isArray(L.affixes)) return null;
+        L.q = Math.max(0, Math.min(6, L.q | 0));
+        L.atkMul = L.atkMul || 1;
+        L.hpMul = L.hpMul || 1;
+        return L;
+      };
+      if (!Array.isArray(st.lineages)) {
+        st.lineages = cleanLin(st.lineage) ? [cleanLin(st.lineage)] : [];   // 单条血脉的老存档
+      } else {
+        st.lineages = st.lineages.map(cleanLin).filter(Boolean);
+      }
+      delete st.lineage;
 
       // 老存档补齐：套装归属、黑装成长数据、赤焰狼等阶
       const fixGrow = function (it) {
@@ -547,11 +646,30 @@
   }
 
   // ---------- 5. 数值计算 ----------
+  // 血脉：所有血脉永久叠加，只改基础成长曲线 + 少量词条，和装备乘法叠加
+  function linSum() {
+    const t = { atkPct: 0, hpPct: 0, crit: 0, dr: 0, dodge: 0, steal: 0, goldPct: 0, expPct: 0, dropPct: 0 };
+    for (const L of (S.lineages || [])) {
+      if (!L || !L.affixes) continue;
+      for (const a of L.affixes) t[a.k] = (t[a.k] || 0) + (a.v || 0);
+    }
+    return t;
+  }
+  // 成长倍率：加法叠加（1 + Σ 每条血脉的 (倍率 - 1)），转得越多曲线越陡但不会爆炸
+  function linMul() {
+    let hp = 1, atk = 1;
+    for (const L of (S.lineages || [])) {
+      hp += (L.hpMul || 1) - 1;
+      atk += (L.atkMul || 1) - 1;
+    }
+    return { hp: Math.round(hp * 1000) / 1000, atk: Math.round(atk * 1000) / 1000 };
+  }
+
   function baseStats() {
-    const c = CONFIG.level;
+    const c = CONFIG.level, m = linMul();
     return {
-      hp: Math.round(c.baseHp + (S.level - 1) * c.hpPerLv),
-      atk: Math.round(c.baseAtk + (S.level - 1) * c.atkPerLv),
+      hp: Math.round((c.baseHp + (S.level - 1) * c.hpPerLv) * m.hp),
+      atk: Math.round((c.baseAtk + (S.level - 1) * c.atkPerLv) * m.atk),
       crit: c.baseCrit
     };
   }
@@ -636,15 +754,15 @@
   }
 
   function stats() {
-    const b = baseStats(), e = equipSum(), s = setSum();
+    const b = baseStats(), e = equipSum(), s = setSum(), l = linSum();
     return {
-      maxHp: Math.round((b.hp + e.hp) * (1 + s.hpPct / 100)),
-      atk: Math.round((b.atk + e.atk) * (1 + s.atkPct / 100)),
-      crit: Math.min(CONFIG.level.critCap, b.crit + (e.crit + s.crit) / 100),
-      dr: Math.min(0.55, (e.dr + s.dr) / 100),
-      dodge: Math.min(0.40, (e.dodge + s.dodge) / 100),
-      steal: Math.min(0.30, (e.steal + s.steal) / 100),
-      set: s, base: b, eq: e
+      maxHp: Math.round((b.hp + e.hp) * (1 + (s.hpPct + l.hpPct) / 100)),
+      atk: Math.round((b.atk + e.atk) * (1 + (s.atkPct + l.atkPct) / 100)),
+      crit: Math.min(CONFIG.level.critCap, b.crit + (e.crit + s.crit + l.crit) / 100),
+      dr: Math.min(0.55, (e.dr + s.dr + l.dr) / 100),
+      dodge: Math.min(0.40, (e.dodge + s.dodge + l.dodge) / 100),
+      steal: Math.min(0.30, (e.steal + s.steal + l.steal) / 100),
+      set: s, lin: l, base: b, eq: e
     };
   }
 
@@ -659,16 +777,116 @@
                       st.dodge * 150 + st.steal * 150);
   }
 
+  // ---------- 5.8 转生 · 血脉 ----------
+  function canReborn() { return S.level >= CONFIG.reborn.minLv; }
+
+  function lineageFull(L) {
+    if (!L) return '无';
+    return L.name + '·' + (CONFIG.quality[L.q] ? CONFIG.quality[L.q].name : '血脉');
+  }
+
+  // 抽一条血脉：先按权重定品阶，再定名字、成长倍率、附加词条
+  function rollLineage() {
+    const c = CONFIG.reborn;
+    let total = 0;
+    for (const v of c.w) total += v;
+    let r = Math.random() * total, q = 0;
+    for (let i = 0; i < c.w.length; i++) {
+      r -= c.w[i];
+      if (r <= 0) { q = i; break; }
+    }
+    const pool0 = LINEAGE_NAMES[q] || ['无名血脉'];
+    const name = pool0[Math.floor(Math.random() * pool0.length)];
+    const atkMul = Math.round((1 + c.atkStep * (q + 1)) * 1000) / 1000;
+    const hpMul = Math.round((1 + c.hpStep * (q + 1)) * 1000) / 1000;
+    const n = c.affixN[q] || 0;
+    const pool = c.affixPool.slice();
+    const affixes = [];
+    for (let i = 0; i < n && pool.length; i++) {
+      const a = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      const v = Math.round(a.per * (0.8 + Math.random() * 0.4) * 10) / 10;   // ±20% 浮动
+      affixes.push({ k: a.k, v: v });
+    }
+    return { name: name, q: q, atkMul: atkMul, hpMul: hpMul, affixes: affixes, born: S.reborns || 0 };
+  }
+
+  // 单条血脉的效果文字
+  function lineageLines(L) {
+    const out = [];
+    out.push('生命成长 ×' + L.hpMul + ' · 攻击成长 ×' + L.atkMul);
+    const p = [];
+    for (const a of (L.affixes || [])) p.push((LIN_LABEL[a.k] || a.k) + ' +' + a.v + '%');
+    out.push(p.length ? '附加：' + p.join(' · ') : '附加：无（白板血脉）');
+    return out;
+  }
+
+  // 所有血脉合起来的总曲线：面板顶部那两行
+  function lineageTotalText() {
+    const m = linMul(), l = linSum();
+    const out = ['累计成长：生命 ×' + m.hp + ' · 攻击 ×' + m.atk];
+    const p = [];
+    const keys = ['atkPct', 'hpPct', 'crit', 'dr', 'dodge', 'steal', 'goldPct', 'expPct', 'dropPct'];
+    for (const k of keys) {
+      if (l[k]) p.push((LIN_LABEL[k] || k) + ' +' + (Math.round(l[k] * 10) / 10) + '%');
+    }
+    if (p.length) out.push('累计附加：' + p.join(' · '));
+    return out;
+  }
+
+  // 抽到的血脉先挂着：决定之前不重抽，避免反复试运气
+  let pendingLineage = null;
+
+  function applyReborn(L) {
+    const nm = S.name, look = S.look, best = S.bestLv;
+    const times = (S.reborns || 0) + 1;
+    const old = (S.lineages || []).slice();
+    const lbest = Math.max(typeof S.lineageBest === 'number' ? S.lineageBest : -1, L ? L.q : -1);
+    S = newState();
+    S.name = nm;
+    S.look = look;
+    S.bestLv = best || 0;
+    S.reborns = times;
+    // 血脉永久累积：二转之后一转的成长加成一辈子上身
+    S.lineages = old.concat(L ? [L] : []);
+    S.lineageBest = lbest;
+    // 转生越多，重开时手上的启动资金越多，少刷一点前期
+    S.gold = CONFIG.economy.startGold + CONFIG.economy.rebornGold * (times - 1);
+    pendingLineage = null;
+    save();
+    closeModal();
+    renderHome();
+    show('home');
+    toast('转生完成：' + lineageFull(L) + ' · 第 ' + times + ' 次');
+  }
+
+  function rebornBegin() {
+    if (!canReborn()) { toast('要 Lv.' + CONFIG.reborn.minLv + ' 才能转生'); return; }
+    const nl = pendingLineage || rollLineage();
+    pendingLineage = nl;
+    let txt = '新血脉：' + lineageFull(nl) + '\n';
+    for (const s of lineageLines(nl)) txt += s + '\n';
+    const all = (S.lineages || []).concat([nl]);
+    let nHp = 1, nAtk = 1;
+    for (const L of all) { nHp += (L.hpMul || 1) - 1; nAtk += (L.atkMul || 1) - 1; }
+    txt += '\n转生后累计成长：生命 ×' + (Math.round(nHp * 1000) / 1000) +
+           ' · 攻击 ×' + (Math.round(nAtk * 1000) / 1000) + '（共 ' + all.length + ' 条血脉）';
+    txt += '\n\n转生会清空等级 / 金币 / 装备 / 背包 / 宠物，血脉与最高等级记录永久保留。';
+    openModal('血脉觉醒', txt, '接受并转生', '再想想',
+      function () { applyReborn(nl); },
+      function () { closeModal(); },
+      true);
+  }
+
   function expNeed() { return CONFIG.growth.expBase + (S.level - 1) * CONFIG.growth.expStep; }
 
-  // 击败一只怪的收益：等级越高给得越多，BOSS 乘倍率
+  // 击败一只怪的收益：等级越高给得越多，BOSS 乘倍率，血脉词条再乘一层
   function killGold(lv, boss) {
     const base = CONFIG.reward.goldBase + lv * CONFIG.reward.goldPerFloor;
-    return Math.round(base * (boss ? CONFIG.encounter.bossGoldMul : 1));
+    return Math.round(base * (boss ? CONFIG.encounter.bossGoldMul : 1) * (1 + linSum().goldPct / 100));
   }
   function killExp(lv, boss) {
     const base = CONFIG.reward.expBase + lv * CONFIG.reward.expPerFloor;
-    return Math.round(base * (boss ? CONFIG.encounter.bossExpMul : 1));
+    return Math.round(base * (boss ? CONFIG.encounter.bossExpMul : 1) * (1 + linSum().expPct / 100));
   }
 
   // ---------- 6. 装备生成 ----------
@@ -1188,11 +1406,12 @@
 
   // ---------- 8. 界面切换 ----------
   const $ = function (id) { return document.getElementById(id); };
-  const screens = { create: 'screenCreate', home: 'screenHome', battle: 'screenBattle' };
+  const screens = { create: 'screenCreate', home: 'screenHome', battle: 'screenBattle', reborn: 'screenReborn' };
 
   function show(name) {
     for (const k in screens) $(screens[k]).style.display = (k === name ? 'flex' : 'none');
     if (name === 'home') $('screenHome').scrollTop = 0;
+    if (name === 'reborn') $('screenReborn').scrollTop = 0;
   }
 
   // ---------- 9. 捏人 ----------
@@ -1297,6 +1516,23 @@
     $('setBox').style.display = setHtml ? 'block' : 'none';
     $('setBox').innerHTML = setHtml;
 
+    // 血脉：抽到才显示，把累计成长曲线摆在属性卡最下面
+    const Ls = S.lineages || [];
+    if (Ls.length) {
+      const lm = linMul();
+      $('linBox').style.display = 'block';
+      $('linBox').innerHTML = '<div style="color:#C08AE8;font-weight:600;">血脉 ' + Ls.length +
+        ' 条 · 转生 ' + (S.reborns || 0) + ' 次（生命 ×' + lm.hp + ' · 攻击 ×' + lm.atk + '）</div>' +
+        '<div class="dim">' + lineageTotalText().slice(1).join('<br>') + '</div>';
+    } else {
+      $('linBox').style.display = 'none';
+      $('linBox').innerHTML = '';
+    }
+
+    $('homeRb').textContent = Ls.length
+      ? ('血脉 ' + Ls.length + ' 条 · 生命 ×' + linMul().hp + ' · 攻击 ×' + linMul().atk + ' · 转生 ' + (S.reborns || 0) + ' 次')
+      : ('Lv.' + CONFIG.reborn.minLv + ' 转生一次，抽到随机血脉改写成长曲线');
+
     $('pityTxt').textContent = S.sinceBoss || 0;
     $('bossPctTxt').textContent = Math.round(bossChanceNow() * 1000) / 10 + '%';
 
@@ -1359,6 +1595,52 @@
       '</div>';
     }
     $('bagBox').innerHTML = html;
+  }
+
+  // ---------- 10.5 转生面板 ----------
+  function renderReborn() {
+    const Ls = S.lineages || [];
+    $('rbCount').textContent = '转生 ' + (S.reborns || 0) + ' 次 · 血脉 ' + Ls.length + ' 条';
+
+    if (Ls.length) {
+      let th = '';
+      for (const line of lineageTotalText()) th += '<div>' + line + '</div>';
+      $('rbTotal').innerHTML = th;
+      let lh = '';
+      for (let i = Ls.length - 1; i >= 0; i--) {
+        const L = Ls[i], col = CONFIG.quality[L.q].color;
+        lh += '<div style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);">' +
+          '<div style="color:' + col + ';font-size:13px;font-weight:600;">' + lineageFull(L) + '</div>' +
+          '<div class="dim" style="line-height:1.65;margin-top:2px;">' + lineageLines(L).join('<br>') + '</div>' +
+          '</div>';
+      }
+      $('rbList').innerHTML = lh;
+    } else {
+      $('rbTotal').textContent = '还没有血脉：Lv.' + CONFIG.reborn.minLv + ' 转生一次就能抽到第一条。';
+      $('rbList').innerHTML = '';
+    }
+
+    const need = CONFIG.reborn.minLv;
+    $('rbCond').textContent = 'Lv.' + S.level + ' / ' + need;
+    $('rbBar').style.width = Math.min(100, S.level / need * 100) + '%';
+    $('rbHint').textContent = canReborn()
+      ? '已经够等级了，随时可以转生。抽到的血脉永久保留。' + (pendingLineage ? '（已抽到一条，等你确认）' : '')
+      : '还差 ' + (need - S.level) + ' 级。';
+
+    const c = CONFIG.reborn;
+    let th = '';
+    for (let q = 0; q < CONFIG.quality.length; q++) {
+      const atk = Math.round((1 + c.atkStep * (q + 1)) * 100) / 100;
+      const hp = Math.round((1 + c.hpStep * (q + 1)) * 100) / 100;
+      th += '<div style="display:flex;justify-content:space-between;gap:8px;color:' + CONFIG.quality[q].color + ';">' +
+        '<span>' + CONFIG.quality[q].name + '</span>' +
+        '<span style="opacity:.85;">生命 ×' + hp + ' · 攻击 ×' + atk + ' · 词条 ' + (c.affixN[q] || 0) + ' 条</span></div>';
+    }
+    $('rbTiers').innerHTML = th;
+
+    const go = $('rbGo');
+    go.disabled = !canReborn();
+    go.textContent = canReborn() ? '转生（Lv.' + need + '）' : '等级不足 · 需要 Lv.' + need;
   }
 
   // ---------- 11. 装备操作 ----------
@@ -1511,8 +1793,12 @@
 
   $('sellAllBtn').addEventListener('click', sellAllWeaker);
 
+  $('rbOpen').addEventListener('click', function () { renderReborn(); show('reborn'); });
+  $('rbBack').addEventListener('click', function () { renderHome(); show('home'); });
+  $('rbGo').addEventListener('click', function () { rebornBegin(); });
+
   $('resetBtn').addEventListener('click', function () {
-    openModal('重新开始？', '等级、金币、装备全部清空，无法恢复。', '确定清空', '算了', function () {
+    openModal('重新开始？', '等级、金币、装备、血脉全部清空，无法恢复。\n（只想换血脉请用「转生」，那个会保留血脉）', '确定清空', '算了', function () {
       S = newState();
       try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(OLD_KEY); } catch (e) {}
       closeModal();
@@ -1755,7 +2041,7 @@
     } else if (boss) {
       const n = bossDropRoll();
       for (let k = 0; k < n; k++) takeDrop();
-    } else if (Math.random() < CONFIG.dropChance + dropAdd) {
+    } else if (Math.random() < CONFIG.dropChance * (1 + linSum().dropPct / 100) + dropAdd) {
       takeDrop();
     }
 
@@ -2009,6 +2295,21 @@
           show('battle');
         }
       }
+      if (q === 'reborn' || q === 'rbget' || q === 'rbhome') {
+        S.level = 99; S.exp = 1240; S.bestLv = 99;
+        S.reborns = 3; S.gold = 1840; S.kills = 412; S.bossKills = 7;
+        S.lineages = [
+          { name: '苍狼', q: 1, atkMul: 1.14, hpMul: 1.10, affixes: [], born: 1 },
+          { name: '紫电', q: 3, atkMul: 1.28, hpMul: 1.20, affixes: [{ k: 'steal', v: 3.1 }], born: 2 },
+          { name: '赤霄', q: 5, atkMul: 1.42, hpMul: 1.30, affixes: [{ k: 'crit', v: 3.4 }, { k: 'dropPct', v: 9.2 }], born: 3 }
+        ];
+        S.equip.weapon = makeItem(40, false); S.equip.weapon.slot = 'weapon';
+        S.equip.weapon.q = 4; S.equip.weapon.sk = 'blaze'; S.equip.weapon.name = '炽炎·巨镰';
+        renderHome();
+        renderReborn();
+        if (q === 'rbhome') show('home'); else show('reborn');
+        if (q === 'rbget') rebornBegin();
+      }
     }
   } catch (e) {}
 
@@ -2030,6 +2331,11 @@
     makeRedWolf: makeRedWolf, PET_FOE: PET_FOE,
     openEquip: openEquip, renderHome: renderHome,
     setActive: setActive, setCount: setCount, setSum: setSum,
+    canReborn: canReborn, rollLineage: rollLineage, applyReborn: applyReborn,
+    linSum: linSum, linMul: linMul, lineageFull: lineageFull, lineageLines: lineageLines,
+    lineageTotalText: lineageTotalText, renderReborn: renderReborn, show: show,
+    rebornBegin: rebornBegin,
+    setLineages: function (arr) { S.lineages = arr || []; },
     setLevel: function (n) { S.level = n; }
   };
 })();
