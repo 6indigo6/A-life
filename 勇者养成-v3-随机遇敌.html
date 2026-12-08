@@ -1,0 +1,2038 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14161B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>勇者养成 · 装备版</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #14161B; color: #E9E9E4;
+    font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
+    user-select: none; -webkit-user-select: none; overscroll-behavior: none;
+  }
+  #app { position: fixed; inset: 0; }
+  /* 电脑上玩时收成手机宽度，避免拉成超宽 */
+  @media (min-width: 560px) {
+    body { background: #0D0F12; }
+    #app { left: 50%; right: auto; transform: translateX(-50%); width: 430px;
+           box-shadow: 0 0 70px rgba(0,0,0,.65); background: #14161B; }
+  }
+  .screen {
+    position: absolute; inset: 0; display: none; flex-direction: column;
+    padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 12px);
+    overflow-y: auto;
+  }
+  .screen.on { display: flex; }
+
+  h1 { font-size: 19px; font-weight: 600; margin: 4px 0 2px; }
+  .sub { font-size: 12px; color: #8A8F9A; line-height: 1.6; margin-bottom: 10px; }
+
+  .card {
+    background: #1B1E25; border: 1px solid rgba(255,255,255,.07);
+    border-radius: 16px; padding: 12px; margin-bottom: 10px;
+  }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .between { justify-content: space-between; }
+  .grow { flex: 1 1 auto; min-width: 0; }
+
+  .preview { display: flex; justify-content: center; padding: 6px 0 2px; }
+  .preview svg, .hero svg, .foe svg { display: block; width: 100%; height: auto; }
+  .preview { width: 150px; margin: 0 auto; }
+  .hero { width: 110px; flex: 0 0 110px; }
+  @keyframes heroBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+  .hero svg, .preview svg { animation: heroBob 3.2s ease-in-out infinite; }
+  .foe { width: 190px; margin: 0 auto; transition: transform .08s; }
+
+  input[type=text] {
+    width: 100%; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12);
+    background: #22262E; color: #E9E9E4; font-size: 15px; padding: 0 14px; font-family: inherit;
+    outline: none; margin-bottom: 12px;
+  }
+  input[type=text]:focus { border-color: #E1B98F; }
+
+  .opt-label { font-size: 12px; color: #8A8F9A; margin: 10px 0 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    min-width: 56px; height: 40px; padding: 0 12px; border-radius: 11px;
+    border: 1px solid rgba(255,255,255,.12); background: #22262E; color: #C9CDD6;
+    font-size: 13px; font-family: inherit; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .chip.on { border-color: #E1B98F; background: rgba(225,185,143,.14); color: #F0D9BF; }
+  .sw { width: 40px; min-width: 40px; padding: 0; border-radius: 50%; }
+
+  button { font-family: inherit; cursor: pointer; }
+  .primary {
+    width: 100%; height: 50px; border-radius: 14px; border: none;
+    background: linear-gradient(135deg, #E1B98F, #D8A472); color: #2A1F14;
+    font-size: 16px; font-weight: 600; margin-top: 8px;
+  }
+  .primary:active { opacity: .85; }
+  .ghost {
+    height: 40px; padding: 0 14px; border-radius: 11px; font-size: 13px;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); color: #C9CDD6;
+  }
+  .ghost:active { background: rgba(255,255,255,.12); }
+
+  .lv { font-size: 13px; color: #8A8F9A; }
+  .name { font-size: 17px; font-weight: 600; }
+  .bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; margin-top: 6px; }
+  .bar > i { display: block; height: 100%; width: 0%; border-radius: 4px; transition: width .2s; }
+  .hp > i { background: #EA6668; }
+  .exp > i { background: #9BBBF4; }
+
+  .stat { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+  .stat:last-child { border-bottom: none; }
+  .stat .k { font-size: 14px; }
+  .stat .v { font-size: 15px; color: #E1B98F; font-weight: 600; margin-left: 8px; white-space: nowrap; }
+
+  .slot { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+  .slot:last-child { border-bottom: none; }
+  .sq {
+    width: 40px; height: 40px; flex: 0 0 40px; border-radius: 11px;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09);
+    display: flex; align-items: center; justify-content: center; font-size: 10px; color: #5E646E;
+  }
+  .sn { font-size: 13.5px; }
+  .sd { font-size: 11.5px; color: #8A8F9A; margin-top: 2px; line-height: 1.5; }
+
+  .item { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 13px; }
+  .item:last-child { border-bottom: none; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; }
+  .item .iv { margin-left: auto; font-size: 11.5px; color: #7BD389; white-space: nowrap; }
+  .item .iv.dn { color: #EA6668; }
+  .item .iv.eq { color: #8A8F9A; }
+
+  .log {
+    flex: 0 0 auto; height: 82px; overflow: hidden; font-size: 12.5px; line-height: 1.8;
+    color: #9BA1AC; display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 4px 2px 0; border-top: 1px solid rgba(255,255,255,.05);
+  }
+  .log .hi { color: #E1B98F; }
+  .log .bad { color: #EA6668; }
+  .log .good { color: #7BD389; }
+
+  .modal {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(10,11,14,.82); padding: 24px; z-index: 20;
+  }
+  .modal.on { display: flex; }
+  .modal .card { width: 100%; max-width: 340px; text-align: center; padding: 20px 18px; }
+  .modal .mt { font-size: 18px; font-weight: 600; margin-bottom: 10px; }
+  .modal .mx { font-size: 13px; color: #9BA1AC; line-height: 1.9; white-space: pre-line; text-align: left; }
+  .modal .mbtns { display: flex; gap: 10px; margin-top: 16px; }
+  .modal .mbtns .primary { margin-top: 0; height: 46px; }
+  .modal .mbtns .ghost { height: 46px; flex: 0 0 auto; }
+
+  .foot { font-size: 11px; color: #5E646E; text-align: center; margin-top: 6px; }
+  .dim { color: #8A8F9A; font-size: 12px; }
+
+  .fightbar {
+    position: sticky; bottom: 0; z-index: 5; margin-top: 4px;
+    padding: 10px 0 8px;
+    background: linear-gradient(to top, #14161B 78%, rgba(20,22,27,0));
+  }
+  .fightbar .primary { margin-top: 0; }
+  #screenHome { padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ========== 1. 捏人 ========== -->
+  <section id="screenCreate" class="screen on">
+    <h1>打造你的主角</h1>
+    <div class="sub">外观只决定长相。数值由「等级固定成长 + 身上的装备」决定。</div>
+
+    <div class="preview" id="createPreview"></div>
+
+    <input type="text" id="nameInput" maxlength="8" placeholder="给主角起个名字（最多 8 字）">
+
+    <div class="opt-label">发型</div>
+    <div class="chips" id="optStyle"></div>
+
+    <div class="opt-label">发色</div>
+    <div class="chips" id="optHair"></div>
+
+    <div class="opt-label">肤色</div>
+    <div class="chips" id="optSkin"></div>
+
+    <div class="opt-label">衣服</div>
+    <div class="chips" id="optOutfit"></div>
+
+    <div class="opt-label">武器外观</div>
+    <div class="chips" id="optWeapon"></div>
+
+    <button class="primary" id="startBtn">开始冒险</button>
+    <div class="foot">进度自动保存在本机浏览器里</div>
+  </section>
+
+  <!-- ========== 2. 营地 ========== -->
+  <section id="screenHome" class="screen">
+    <div class="card">
+      <div class="row">
+        <div class="hero" id="homeAvatar"></div>
+        <div class="grow">
+          <div class="name" id="homeName">勇者</div>
+          <div class="lv">等级 <span id="homeLv">1</span> · 战力 <span id="homePower">0</span></div>
+          <div class="bar exp"><i id="homeExpBar" style="width:0%"></i></div>
+          <div class="lv" style="margin-top:4px;">经验 <span id="homeExpTxt">0 / 30</span> · 击败 <span id="homeKills">0</span> 只 · 最高 Lv.<span id="homeBest">0</span></div>
+        </div>
+      </div>
+      <div class="row between" style="margin-top:12px;">
+        <div class="dim">金币 <span style="color:#E1B98F" id="homeGold">0</span></div>
+        <div class="dim">药水 x<span id="homePotion">0</span></div>
+        <div class="dim">背包 <span id="homeBag">0/24</span></div>
+      </div>
+      <div class="dim" id="eggTip" style="display:none;margin-top:8px;color:#9BC1FF;line-height:1.5;"></div>
+    </div>
+
+    <div class="card">
+      <div class="row between" style="margin-bottom:2px;">
+        <div class="name" style="font-size:15px;">属性</div>
+        <div class="dim">基础 + 装备</div>
+      </div>
+      <div class="stat">
+        <div class="grow"><span class="k">生命</span><div class="dim" id="subHp">—</div></div>
+        <span class="v" id="stHp">0</span>
+      </div>
+      <div class="stat">
+        <div class="grow"><span class="k">攻击</span><div class="dim" id="subAtk">—</div></div>
+        <span class="v" id="stAtk">0</span>
+      </div>
+      <div class="stat">
+        <div class="grow"><span class="k">暴击</span><div class="dim" id="subCrit">—</div></div>
+        <span class="v" id="stCrit">0%</span>
+      </div>
+      <div class="stat">
+        <div class="grow"><span class="k">减伤</span><div class="dim">护甲提供，最高 55%</div></div>
+        <span class="v" id="stDr">0%</span>
+      </div>
+      <div class="stat">
+        <div class="grow"><span class="k">闪避</span><div class="dim">翅膀提供，最高 40%</div></div>
+        <span class="v" id="stDodge">0%</span>
+      </div>
+      <div class="stat">
+        <div class="grow"><span class="k">吸血</span><div class="dim">宠物提供，最高 30%</div></div>
+        <span class="v" id="stSteal">0%</span>
+      </div>
+      <div id="setBox" style="display:none;margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.07);font-size:12px;line-height:1.75;"></div>
+    </div>
+
+    <div class="card">
+      <div class="row between" style="margin-bottom:2px;">
+        <div class="name" style="font-size:15px;">装备</div>
+        <div class="dim">点击可强化 / 卸下</div>
+      </div>
+      <div id="equipBox"></div>
+    </div>
+
+    <div class="card">
+      <div class="row between" style="margin-bottom:2px;">
+        <div class="name" style="font-size:15px;">背包</div>
+        <button class="ghost" id="sellAllBtn" type="button" style="padding:5px 10px;font-size:12px;">一键出售弱装</button>
+      </div>
+      <div class="dim" style="margin-bottom:6px;">点击装备可查看 / 出售</div>
+      <div id="bagBox"></div>
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <div class="dim">回复药水（战斗中恢复 35% 生命）</div>
+        <button class="ghost" id="buyPotion" type="button">购买 · 30 金</button>
+      </div>
+      <div class="row between" style="margin-top:12px;">
+        <div class="dim">遇敌规则</div>
+        <div class="dim" style="text-align:right;line-height:1.6;">普通怪 Lv.±10<br>BOSS 基础 1%（等级完全随机）<br>小怪 8% 掉装备 · BOSS 掉 1~5 件且保底紫装<br>0.1% 遇到赤焰狼（同级·永恒等阶，打赢掉蛋，孵 10 场）<br>黑装会随击杀 / 出手 / 闪避自动成长<br>同名套装：金装「炽炎（满套吸血 20%）/ 霜语（满套真伤 20%）」<br>黑装「永夜」每多一件多一条效果，满套双重攻击</div>
+      </div>
+      <div class="dim" style="margin-top:8px;text-align:right;">距上次 BOSS <span style="color:#E1B98F" id="pityTxt">0</span> 场 · 当前概率 <span style="color:#E1B98F" id="bossPctTxt">1%</span></div>
+    </div>
+
+    <div class="row" style="margin-top:2px; justify-content:center;">
+      <button class="ghost" id="resetBtn" type="button">重新开始（清空进度）</button>
+    </div>
+
+    <div class="fightbar">
+      <button class="primary" id="fightBtn">出门打怪</button>
+    </div>
+  </section>
+
+  <!-- ========== 3. 战斗 ========== -->
+  <section id="screenBattle" class="screen">
+    <div class="row between">
+      <div class="dim" id="battleFloor">野外遭遇</div>
+      <div class="dim" id="battleFoeName">史莱姆</div>
+    </div>
+    <div class="dim" id="foeWarn" style="display:none;color:#EA6668;font-size:12px;margin-top:6px;text-align:center;line-height:1.5;max-width:100%;overflow-wrap:anywhere;"></div>
+
+    <div style="flex:1 1 auto; display:flex; flex-direction:column; justify-content:flex-end; padding-bottom:6px; min-height:0; background:radial-gradient(58% 40% at 50% 76%, rgba(155,187,244,.13), rgba(0,0,0,0) 72%); border-radius:14px;">
+      <div class="foe" id="foeBox"></div>
+      <div class="bar hp" style="margin-top:16px;"><i id="foeHpBar" style="width:100%"></i></div>
+      <div class="dim" style="margin-top:6px; text-align:right;" id="foeHpTxt">100 / 100</div>
+    </div>
+
+    <div class="log" id="battleLog"></div>
+
+    <div class="card" style="margin-top:6px;">
+      <div class="row between">
+        <div><span class="name" style="font-size:14px;" id="battleHeroName">勇者</span>
+          <span class="lv" id="battleHeroLv">Lv.1</span></div>
+        <div class="dim">生命 <span id="heroHpTxt">100 / 100</span></div>
+      </div>
+      <div class="bar hp"><i id="heroHpBar" style="width:100%"></i></div>
+    </div>
+
+    <div class="row" style="gap:8px; margin-top:8px;">
+      <button class="ghost grow" id="skillBtn" type="button">重击</button>
+      <button class="ghost grow" id="potionBtn" type="button">喝药 x0</button>
+      <button class="ghost" id="fleeBtn" type="button">撤退</button>
+    </div>
+  </section>
+
+  <!-- ========== 弹窗 ========== -->
+  <div class="modal" id="modal">
+    <div class="card">
+      <div class="mt" id="modalTitle">标题</div>
+      <div class="mx" id="modalText">内容</div>
+      <div class="mbtns">
+        <button class="primary grow" id="modalBtn" type="button">确定</button>
+        <button class="ghost" id="modalBtn2" type="button">关闭</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   勇者养成 · 装备版
+   设计：等级成长固定，数值主要由装备决定。
+   想调平衡？只改 CONFIG 这一块。
+   ========================================================= */
+(function () {
+  'use strict';
+
+  // ---------- 1. 数值配置 ----------
+  const CONFIG = {
+    level: {
+      baseHp: 100, hpPerLv: 14,
+      baseAtk: 10, atkPerLv: 2.2,
+      baseCrit: 0.05, critCap: 0.75,
+      interval: 0.85
+    },
+    enemy: {
+      baseHp: 42, hpPerFloor: 15, hpQuad: 1.15,
+      baseAtk: 3, atkPerFloor: 2.1, atkQuad: 0.05,
+      interval: 1.15,
+      bossHpMul: 1.9, bossAtkMul: 1.2
+    },
+    growth: { expBase: 30, expStep: 20 },
+    economy: { potionCost: 30, potionHeal: 0.35, sellBase: 10, sellPerTier: 6, sellPerQ: 15, perfectGold: 0.3,
+      // 强化：每级 +10% 基础属性，最高 +10
+      upBase: 12, upPerTier: 6, upPerQ: 5, upGrowth: 1.22, upMax: 20, upStep: 0.1 },
+    // 黑装（永恒）= 可成长装备：穿着打怪攒条件，达标就升一级
+    blackGrow: {
+      maxLv: 5,              // 最多成长 5 级
+      stepMul: 0.15,         // 每级 +15% 基础属性
+      need: [20, 55, 110, 190, 300]   // 升 1~5 级各自需要的累计次数
+    },
+    reward: { expBase: 12, expPerFloor: 6, goldBase: 8, goldPerFloor: 3 },
+    // 套装：同名的才成套，只算武器 / 护甲 / 饰品 / 翅膀（宠物不算）
+    // 金装两套，黑装一套；件数达标逐档叠加
+    sets: [
+      // 金装：2 / 3 件给基础属性，满套 4 件给专属特效
+      { key: 'blaze', name: '炽炎', q: 4, tiers: [
+        { need: 2, atkPct: 10, txt: '攻击 +10%' },
+        { need: 3, crit: 6, txt: '暴击 +6%' },
+        { need: 4, steal: 20, txt: '满套：吸血 +20%' }
+      ] },
+      { key: 'frost', name: '霜语', q: 4, tiers: [
+        { need: 2, hpPct: 12, txt: '生命 +12%' },
+        { need: 3, dr: 5, txt: '减伤 +5%' },
+        { need: 4, truePct: 20, txt: '满套：真伤 +20%（额外打 攻击×20% 的真实伤害）' }
+      ] },
+      // 黑装：每多一件多一条效果，满套（4 件）双重攻击
+      { key: 'night', name: '永夜', q: 6, tiers: [
+        { need: 1, atkPct: 8, txt: '攻击 +8%' },
+        { need: 2, steal: 12, txt: '吸血 +12%' },
+        { need: 3, truePct: 15, txt: '真伤 +15%' },
+        { need: 4, dbl: 50, txt: '双重攻击：每次攻击 50% 概率再补一击（50% 伤害，同样能暴击 / 吸血 / 真伤）' }
+      ] }
+    ],
+    skill: { cd: 7, mul: 2.6 },
+    bossEvery: 5,
+    bagMax: 24,
+    dropChance: 0.08,        // 小怪掉装备概率（很低）
+    // 随机遇敌
+    encounter: {
+      bossChance: 0.01,     // 每次出门 1% 遇到 BOSS
+      bossPityAfter: 70,    // 连续这么多场没遇到 BOSS 后开始涨概率
+      bossPityStep: 0.01,   // 之后每场 +1%
+      bossLvMin: 1,         // BOSS 等级：完全随机，不看主角等级
+      bossLvMax: 50,
+      lvRange: 10,          // 普通怪：主角等级 ±10
+      warnGap: 4,           // 比主角高这么多级就提示“建议撤退”
+      deathGoldLoss: 0.1,   // 战死损失 10% 金币
+      bossGoldMul: 3, bossExpMul: 2.5,
+      // BOSS 掉落件数：随机 1~5 件，权重依次为 1/2/3/4/5 件
+      bossDropW: [30, 25, 20, 15, 10],
+      // BOSS 品质权重放大（按档位：白/绿/蓝/紫/金/红/黑）
+      bossQualityMul: [0.1, 1.4, 2.4, 3.0, 3.4, 3.8, 4.2],
+      // 宠物遭遇：赤焰狼，等级与主角相同，打赢掉蛋，孵 10 场
+      petChance: 0.001,     // 0.1%
+      petEggNeed: 10,       // 蛋要孵（打赢）这么多场
+      petHpMul: 2.0,        // 比同级普通怪血厚一倍
+      petAtkMul: 0.8,       // 但伤害低一点，是“试炼”不是“送死”
+      bossMinQuality: 3     // BOSS 掉落保底品质：3 = 紫
+    },
+    quality: [
+      { name: '普通', color: '#9BA1AC', mul: 1.00 },
+      { name: '精良', color: '#6FBF73', mul: 1.18 },
+      { name: '稀有', color: '#6FA8FF', mul: 1.42 },
+      { name: '史诗', color: '#C08AE8', mul: 1.75 },
+      { name: '传说', color: '#F0C36B', mul: 2.10 },
+      { name: '神话', color: '#E0605E', mul: 2.50 },
+      { name: '永恒', color: '#EDE9FF', mul: 3.00, glow: 'rgba(160,120,255,.8)' }
+    ]
+  };
+
+  const SAVE_KEY = 'hero_grow_v3';
+  const OLD_KEY = 'hero_grow_v2';
+
+  // 套装索引：金装两套随机出，黑装只有一套
+  const SET_BY_KEY = {};
+  const SETS_BY_Q = {};
+  for (const sd of CONFIG.sets) {
+    SET_BY_KEY[sd.key] = sd;
+    (SETS_BY_Q[sd.q] = SETS_BY_Q[sd.q] || []).push(sd);
+  }
+  function setForQuality(q) {
+    const pool = SETS_BY_Q[q];
+    if (!pool || !pool.length) return null;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  // ---------- 2. 外观素材（纯代码绘制，无图片文件） ----------
+  const SKINS = ['#F3D3B5', '#E3B58C', '#C98B62'];
+  const HAIRS = ['#2B2B2B', '#6B4A2F', '#C9843F', '#8E6FC8', '#C94F4F'];
+  const OUTFITS = ['#4A6FA5', '#3F7D63', '#B4564F', '#6B5B95', '#37414F', '#C08A3E'];
+  const STYLE_NAMES = ['短发', '长发', '呆毛'];
+  const WEAPON_NAMES = ['长剑', '法杖', '拳套'];
+
+  const ENEMIES = [
+    { name: '青苔史莱姆', color: '#6FBF73' },
+    { name: '荒野小鬼', color: '#C97B4F' },
+    { name: '石甲甲虫', color: '#8A93A5' },
+    { name: '暗影蝠', color: '#7A6FA8' },
+    { name: '腐骨犬', color: '#A89078' },
+    { name: '矿洞蜘蛛', color: '#6E7A8C' },
+    { name: '熔岩火虫', color: '#D2664A' },
+    { name: '冰霜幽灵', color: '#7FB8C9' }
+  ];
+
+  // 宠物遭遇：赤焰狼（蓝毛，等阶按黑色装备算）。等级永远等于主角当前等级
+  const PET_FOE = { name: '赤焰狼', color: '#6FA8FF', type: 9 };
+
+  // ---------- 3. 装备定义 ----------
+  const SLOTS = ['weapon', 'armor', 'trinket', 'wing', 'pet'];
+  const SLOT_NAME = { weapon: '武器', armor: '护甲', trinket: '饰品', wing: '翅膀', pet: '宠物' };
+  const TIER_PREFIX = ['粗糙的', '精钢', '秘银', '玄晶', '星辉'];
+  const SLOT_BASE = {
+    weapon: ['长剑', '战斧', '长枪', '巨镰', '圣剑'],
+    armor: ['皮甲', '锁甲', '板甲', '鳞甲', '龙铠'],
+    trinket: ['木符', '铜戒', '银坠', '宝石护符', '星辉坠'],
+    wing: ['鸟羽翼', '骨翼', '光翼', '炎翼', '星辰翼'],
+    pet: ['幼狼', '火灵', '石仆', '影兽', '龙裔']
+  };
+
+  // 宠物的特殊加成：每只宠物随机带一个，数值随品质提高
+  const PET_SKILLS = {
+    exp:  { name: '慧眼', base: 5,  per: 3,   text: '打怪经验' },
+    drop: { name: '拾荒', base: 4,  per: 2.5, text: '装备掉落率' },
+    gold: { name: '贪财', base: 6,  per: 4,   text: '金币' },
+    luck: { name: '祥瑞', base: 3,  per: 3,   text: '掉落品质提升' }
+  };
+  const PET_KEYS = ['exp', 'drop', 'gold', 'luck'];
+
+  // 会掉落装备的槽位（宠物暂时不掉）
+  const DROP_SLOTS = ['weapon', 'armor', 'trinket', 'wing'];
+
+  // 取某只宠物的特技数值（百分比）
+  function petVal(it, key) {
+    const k = key || (it && it.sp);
+    const d = k ? PET_SKILLS[k] : null;
+    if (!d) return 0;
+    return Math.round((d.base + (it ? it.q : 0) * d.per) * 10) / 10;
+  }
+  function petOf(slot) { return S.equip[slot || 'pet']; }
+
+  // ---------- 4. 存档 ----------
+  function newState() {
+    return {
+      name: '无名勇者',
+      look: { style: 0, hair: 1, skin: 0, outfit: 0, weapon: 0 },
+      level: 1, exp: 0,
+      gold: 80, potions: 2,
+      kills: 0, bossKills: 0, bestLv: 0, sinceBoss: 0,
+      eggLeft: 0, petOwned: false,
+      equip: { weapon: null, armor: null, trinket: null, wing: null, pet: null },
+      bag: [], nextId: 1
+    };
+  }
+
+  let S = newState();
+
+  function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+
+  function loadSave() {
+    try {
+      let raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) raw = localStorage.getItem(OLD_KEY);       // 老版本存档迁移
+      if (!raw) return null;
+      const o = JSON.parse(raw);
+      if (!o || !o.look || typeof o.level !== 'number') return null;
+
+      const st = newState();
+      for (const k in o) st[k] = o[k];
+      st.equip = { weapon: null, armor: null, trinket: null, wing: null, pet: null };
+      if (o.equip) for (const s of SLOTS) st.equip[s] = o.equip[s] || null;
+      st.bag = Array.isArray(o.bag) ? o.bag : [];
+      st.nextId = o.nextId || (st.bag.length + 50);
+      delete st.str; delete st.vit; delete st.agi; delete st.points;   // 旧属性作废
+      delete st.floor; delete st.wins;                                 // 旧爬塔数据作废
+      if (typeof st.kills !== 'number') st.kills = 0;
+      if (typeof st.bossKills !== 'number') st.bossKills = 0;
+      if (typeof st.bestLv !== 'number') st.bestLv = 0;
+      if (typeof st.sinceBoss !== 'number') st.sinceBoss = 0;
+      if (typeof st.eggLeft !== 'number') st.eggLeft = 0;
+      if (typeof st.petOwned !== 'boolean') st.petOwned = !!st.equip.pet;
+
+      // 老存档补齐：套装归属、黑装成长数据、赤焰狼等阶
+      const fixGrow = function (it) {
+        if (!it) return;
+        // 以前的金装 / 黑装没有套装名，补一个并改成套装名
+        if ((it.q === 4 || it.q === 6) && !it.sk) {
+          const sdef = setForQuality(it.q);
+          if (sdef) {
+            it.sk = sdef.key;
+            const bb = Math.min(4, Math.floor(((it.tier || 1) - 1) / 2));
+            it.name = sdef.name + '·' + (SLOT_BASE[it.slot] ? SLOT_BASE[it.slot][bb] : '装备');
+          }
+        }
+        // 以前孵出来的蓝等阶赤焰狼：现在统一按黑装等阶，数值也按永恒重算
+        if (it.slot === 'pet' && it.name === '赤焰狼' && it.q !== 6) {
+          const tt = it.tier || tierOf(it.from || st.level || 1);
+          const mm = CONFIG.quality[6].mul;
+          it.q = 6; it.tier = tt;
+          it.atk = Math.round((2.5 + 1.3 * tt) * mm);
+          it.steal = Math.round((0.8 + 0.35 * tt) * mm * 10) / 10;
+          it.hp = 0; it.crit = 0; it.dr = 0; it.dodge = 0;
+          it.gkey = 'kill'; it.gc = 0; it.glv = 0; it.up = 0; it.base = null;
+          it.name = '赤焰狼';
+        }
+        if (it.q !== 6) return;
+        if (!it.gkey) it.gkey = BLACK_LIST[Math.floor(Math.random() * BLACK_LIST.length)];
+        if (typeof it.gc !== 'number') it.gc = 0;
+        if (typeof it.glv !== 'number') it.glv = 0;
+        if (typeof it.up !== 'number') it.up = 0;
+      };
+      for (const s of SLOTS) fixGrow(st.equip[s]);
+      for (const it of st.bag) fixGrow(it);
+
+      return st;
+    } catch (e) { return null; }
+  }
+
+  // ---------- 5. 数值计算 ----------
+  function baseStats() {
+    const c = CONFIG.level;
+    return {
+      hp: Math.round(c.baseHp + (S.level - 1) * c.hpPerLv),
+      atk: Math.round(c.baseAtk + (S.level - 1) * c.atkPerLv),
+      crit: c.baseCrit
+    };
+  }
+
+  function equipSum() {
+    const t = { atk: 0, hp: 0, crit: 0, dr: 0, dodge: 0, steal: 0 };
+    for (const s of SLOTS) {
+      const it = S.equip[s];
+      if (!it) continue;
+      t.atk += it.atk || 0; t.hp += it.hp || 0;
+      t.crit += it.crit || 0; t.dr += it.dr || 0;
+      t.dodge += it.dodge || 0; t.steal += it.steal || 0;
+    }
+    return t;
+  }
+
+  // ---------- 5.5 套装：同名的才成套（宠物不算） ----------
+  // 数某个套装在身上的件数：只看武器 / 护甲 / 饰品 / 翅膀
+  function setCount(key) {
+    let n = 0;
+    for (const s of DROP_SLOTS) {
+      const it = S.equip[s];
+      if (it && it.sk === key) n++;
+    }
+    return n;
+  }
+
+  // 把已生效的几档合并成一句（同属性相加，不重复罗列）
+  const SET_STATS = [
+    { k: 'atkPct', label: '攻击' }, { k: 'hpPct', label: '生命' },
+    { k: 'crit', label: '暴击' }, { k: 'dr', label: '减伤' },
+    { k: 'dodge', label: '闪避' }, { k: 'steal', label: '吸血' },
+    { k: 'truePct', label: '真伤' }
+  ];
+  function tiersText(tiers) {
+    const p = [];
+    for (const d of SET_STATS) {
+      let v = 0;
+      for (const t of tiers) v += t[d.k] || 0;
+      if (v) p.push(d.label + ' +' + Math.round(v * 10) / 10 + '%');
+    }
+    let dbl = 0;
+    for (const t of tiers) dbl += t.dbl || 0;
+    if (dbl) p.push('双重攻击 ' + dbl + '%');
+    return p.join(' · ');
+  }
+
+  // 每档进度：已生效的档位 + 下一档还要几件
+  function setActive() {
+    const out = [];
+    for (const cfg of CONFIG.sets) {
+      const n = setCount(cfg.key);
+      const tiers = [], maxNeed = cfg.tiers[cfg.tiers.length - 1].need;
+      let next = null;
+      for (const t of cfg.tiers) {
+        if (n >= t.need) tiers.push(t);
+        else if (!next) next = t;
+      }
+      out.push({ key: cfg.key, q: cfg.q, name: cfg.name, color: CONFIG.quality[cfg.q].color,
+        count: n, maxNeed: maxNeed, tiers: tiers, txt: tiersText(tiers), next: next });
+    }
+    return out;
+  }
+
+  // 某件装备的套装定义
+  function setOf(it) {
+    return (it && it.sk) ? (SET_BY_KEY[it.sk] || null) : null;
+  }
+
+  // 所有生效档位加起来
+  function setSum() {
+    const t = { atkPct: 0, hpPct: 0, crit: 0, dr: 0, dodge: 0, steal: 0, truePct: 0, dbl: 0 };
+    for (const a of setActive()) {
+      for (const tier of a.tiers) {
+        t.atkPct += tier.atkPct || 0; t.hpPct += tier.hpPct || 0;
+        t.crit += tier.crit || 0; t.dr += tier.dr || 0;
+        t.dodge += tier.dodge || 0; t.steal += tier.steal || 0;
+        t.truePct += tier.truePct || 0; t.dbl += tier.dbl || 0;
+      }
+    }
+    return t;
+  }
+
+  function stats() {
+    const b = baseStats(), e = equipSum(), s = setSum();
+    return {
+      maxHp: Math.round((b.hp + e.hp) * (1 + s.hpPct / 100)),
+      atk: Math.round((b.atk + e.atk) * (1 + s.atkPct / 100)),
+      crit: Math.min(CONFIG.level.critCap, b.crit + (e.crit + s.crit) / 100),
+      dr: Math.min(0.55, (e.dr + s.dr) / 100),
+      dodge: Math.min(0.40, (e.dodge + s.dodge) / 100),
+      steal: Math.min(0.30, (e.steal + s.steal) / 100),
+      set: s, base: b, eq: e
+    };
+  }
+
+  // 装备/面板的“战力”估算，只用于比较强弱
+  function itemPower(it) {
+    if (!it) return 0;
+    return (it.atk || 0) * 3.2 + (it.hp || 0) * 0.45 + (it.crit || 0) * 1.4 +
+           (it.dr || 0) * 1.2 + (it.dodge || 0) * 1.5 + (it.steal || 0) * 1.5;
+  }
+  function heroPower(st) {
+    return Math.round(st.atk * 3.2 + st.maxHp * 0.45 + st.crit * 140 + st.dr * 120 +
+                      st.dodge * 150 + st.steal * 150);
+  }
+
+  function expNeed() { return CONFIG.growth.expBase + (S.level - 1) * CONFIG.growth.expStep; }
+
+  // 击败一只怪的收益：等级越高给得越多，BOSS 乘倍率
+  function killGold(lv, boss) {
+    const base = CONFIG.reward.goldBase + lv * CONFIG.reward.goldPerFloor;
+    return Math.round(base * (boss ? CONFIG.encounter.bossGoldMul : 1));
+  }
+  function killExp(lv, boss) {
+    const base = CONFIG.reward.expBase + lv * CONFIG.reward.expPerFloor;
+    return Math.round(base * (boss ? CONFIG.encounter.bossExpMul : 1));
+  }
+
+  // ---------- 6. 装备生成 ----------
+  function tierOf(lv) { return Math.max(1, Math.ceil(lv / 4)); }
+
+  // 七档品质：白 → 绿 → 蓝 → 紫 → 金 → 红 → 黑
+  function rollQuality(lv, boss) {
+    let w = [
+      Math.max(2, 30 - lv * 1.3),
+      28,
+      18 + lv * 1.2,
+      9 + lv * 0.9,
+      3 + lv * 0.5,
+      1 + lv * 0.25,
+      0.3 + lv * 0.1
+    ];
+    // BOSS：整条权重曲线往高档挪，紫以上明显更容易
+    if (boss) {
+      const mul = CONFIG.encounter.bossQualityMul;
+      w = w.map(function (v, i) { return v * (mul[i] || 1); });
+    }
+    const total = w.reduce(function (a, b) { return a + b; }, 0);
+    let r = Math.random() * total, idx = 0;
+    for (let i = 0; i < w.length; i++) { if (r < w[i]) { idx = i; break; } r -= w[i]; }
+    return idx;
+  }
+
+  // BOSS 掉几件：1~3 件随机
+  function bossDropRoll() {
+    const w = CONFIG.encounter.bossDropW || [100];
+    const total = w.reduce(function (a, b) { return a + b; }, 0);
+    let r = Math.random() * total;
+    for (let i = 0; i < w.length; i++) { if (r < w[i]) return i + 1; r -= w[i]; }
+    return 1;
+  }
+
+  function makeItem(lv, boss, luck) {
+    const qi0 = rollQuality(lv, boss);
+    // 宠物「祥瑞」：有概率把品质往上抬一档
+    let qi = qi0;
+    if (luck && Math.random() < luck && qi < CONFIG.quality.length - 1) qi = qi + 1;
+    // BOSS 保底紫装：紫（3）以下一律抬到紫
+    if (boss && qi < CONFIG.encounter.bossMinQuality) qi = CONFIG.encounter.bossMinQuality;
+    const q = CONFIG.quality[qi];
+    const slot = DROP_SLOTS[Math.floor(Math.random() * DROP_SLOTS.length)];
+    const tier = tierOf(lv);
+    const m = q.mul;
+    let atk = 0, hp = 0, crit = 0, dr = 0, dodge = 0, steal = 0;
+
+    if (slot === 'weapon') {
+      atk = Math.round((6 + 3.4 * tier) * m);
+      crit = Math.round((0.8 + 0.45 * tier) * m * 10) / 10;
+    } else if (slot === 'armor') {
+      hp = Math.round((30 + 20 * tier) * m);
+      dr = Math.round((2 + 1.1 * tier) * m * 10) / 10;
+    } else if (slot === 'trinket') {
+      atk = Math.round((3 + 1.6 * tier) * m);
+      crit = Math.round((1.5 + 0.75 * tier) * m * 10) / 10;
+    } else if (slot === 'wing') {
+      crit = Math.round((0.8 + 0.4 * tier) * m * 10) / 10;
+      dodge = Math.round((2 + 0.9 * tier) * m * 10) / 10;
+    } else {
+      atk = Math.round((2.5 + 1.3 * tier) * m);
+      steal = Math.round((0.8 + 0.35 * tier) * m * 10) / 10;
+    }
+
+    const b = Math.min(4, Math.floor((tier - 1) / 2));
+    // 金装 / 黑装带套装名，同名的才成套
+    const sdef = setForQuality(qi);
+    return {
+      id: S.nextId++, slot: slot, q: qi, tier: tier,
+      name: sdef ? (sdef.name + '·' + SLOT_BASE[slot][b]) : (TIER_PREFIX[b] + SLOT_BASE[slot][b]),
+      sk: sdef ? sdef.key : null,
+      atk: atk, hp: hp, crit: crit, dr: dr, dodge: dodge, steal: steal,
+      up: 0, base: null,
+      // 黑装才有的成长数据
+      gkey: qi === 6 ? BLACK_LIST[Math.floor(Math.random() * BLACK_LIST.length)] : null,
+      gc: 0, glv: 0,
+      sp: slot === 'pet' ? PET_KEYS[Math.floor(Math.random() * PET_KEYS.length)] : null,
+      from: lv
+    };
+  }
+
+  function itemLine(it, noGrow) {
+    const p = [];
+    if (it.atk) p.push('攻击 +' + it.atk);
+    if (it.hp) p.push('生命 +' + it.hp);
+    if (it.crit) p.push('暴击 +' + it.crit + '%');
+    if (it.dr) p.push('减伤 +' + it.dr + '%');
+    if (it.dodge) p.push('闪避 +' + it.dodge + '%');
+    if (it.steal) p.push('吸血 +' + it.steal + '%');
+    if (it.sp && PET_SKILLS[it.sp]) {
+      const d = PET_SKILLS[it.sp];
+      p.push('特技·' + d.name + '（' + d.text + ' +' + petVal(it) + '%）');
+    }
+    const gi = growInfo(it);
+    if (gi && !noGrow) p.push(gi);
+    return p.join(' · ');
+  }
+
+  // 品质颜色；黑装额外发光
+  function qStyle(it) {
+    const q = CONFIG.quality[it.q];
+    let s = 'color:' + q.color + ';';
+    if (q.glow) s += 'text-shadow:0 0 10px ' + q.glow + ';';
+    return s;
+  }
+
+  function sellPrice(it) {
+    const e = CONFIG.economy;
+    return Math.round((e.sellBase + it.tier * e.sellPerTier + it.q * e.sellPerQ) *
+      (1 + it.from * 0.02) * (1 + (it.up || 0) * 0.12));
+  }
+
+  // ---------- 7. 强化（金币用途之一） ----------
+  // 记住原始数值，之后每次强化都从原始值算，避免反复四舍五入走形
+  function ensureBase(it) {
+    if (!it.base) {
+      it.base = {
+        atk: it.atk || 0, hp: it.hp || 0, crit: it.crit || 0,
+        dr: it.dr || 0, dodge: it.dodge || 0, steal: it.steal || 0
+      };
+    }
+    return it.base;
+  }
+
+  function upCost(it) {
+    const e = CONFIG.economy;
+    const base = e.upBase + it.tier * e.upPerTier + it.q * e.upPerQ;
+    return Math.round(base * Math.pow(e.upGrowth, it.up || 0));
+  }
+
+  function upValues(it, up) {
+    const b = ensureBase(it);
+    const gm = 1 + CONFIG.blackGrow.stepMul * (it.glv || 0);   // 黑装成长加成
+    const m = (1 + CONFIG.economy.upStep * up) * gm;
+    return {
+      atk: Math.round(b.atk * m), hp: Math.round(b.hp * m),
+      crit: Math.round(b.crit * m * 10) / 10, dr: Math.round(b.dr * m * 10) / 10,
+      dodge: Math.round(b.dodge * m * 10) / 10, steal: Math.round(b.steal * m * 10) / 10
+    };
+  }
+
+  function applyUp(it) {
+    const v = upValues(it, it.up || 0);
+    it.atk = v.atk; it.hp = v.hp; it.crit = v.crit;
+    it.dr = v.dr; it.dodge = v.dodge; it.steal = v.steal;
+  }
+
+  function doUp(it) {
+    const max = CONFIG.economy.upMax;
+    if ((it.up || 0) >= max) { toast('已经 +' + max + ' 满级了'); return false; }
+    const c = upCost(it);
+    if (S.gold < c) { toast('金币不够，还差 ' + (c - S.gold)); return false; }
+    S.gold -= c;
+    ensureBase(it);
+    it.up = (it.up || 0) + 1;
+    applyUp(it);
+    save(); renderHome();
+    toast('强化 +' + it.up + '，-' + c + ' 金');
+    return true;
+  }
+
+  // ---------- 7.5 黑装成长 ----------
+  // 黑装随机带一个成长条件，穿着期间累计，达标自动升级
+  const BLACK_KEYS = { kill: '击杀数', attack: '出手次数', dodge: '闪避次数' };
+  const BLACK_LIST = ['kill', 'attack', 'dodge'];
+
+  function growNeed(lv) {
+    const n = CONFIG.blackGrow.need;
+    return n[lv] === undefined ? 0 : n[lv];
+  }
+
+  function growMaxed(it) { return (it.glv || 0) >= CONFIG.blackGrow.maxLv; }
+
+  // 面板/弹窗里显示的一行成长信息
+  function growInfo(it) {
+    if (!it || it.q !== 6 || !it.gkey) return '';
+    const lv = it.glv || 0;
+    if (growMaxed(it)) return '成长 Lv.' + lv + '（已满级）';
+    return '成长 Lv.' + lv + ' · ' + BLACK_KEYS[it.gkey] + ' ' + (it.gc || 0) + '/' + growNeed(lv);
+  }
+
+  // 战斗中累计条件：只算穿在身上的那几件
+  function addGrow(key, n) {
+    let leveled = false;
+    for (const s of SLOTS) {
+      const it = S.equip[s];
+      if (!it || it.q !== 6 || it.gkey !== key || growMaxed(it)) continue;
+      it.gc = (it.gc || 0) + (n || 1);
+      while (!growMaxed(it) && it.gc >= growNeed(it.glv || 0)) {
+        it.glv = (it.glv || 0) + 1;
+        leveled = true;
+        if (B) logLine((it.slot === 'pet' ? '宠物成长！' : '装备成长！') + upName(it) + ' 升到 Lv.' + it.glv, 'hi');
+        toast((it.slot === 'pet' ? '宠物成长：' : '黑装成长：') + upName(it));
+      }
+      applyUp(it);
+    }
+    if (leveled) save();
+  }
+
+  // 装备名带强化等级
+  function upName(it) { return it.name + (it.up ? ' +' + it.up : ''); }
+
+  // ---------- 8. 角色绘制（SVG） ----------
+  // 品质越高细节越多：白=素件 / 绿=镶宝石 / 蓝=纹路 / 紫=光晕 / 金=金饰 / 红=粒子 / 黑=暗焰
+  function avatarSVG(look, eq) {
+    const skin = SKINS[look.skin % SKINS.length];
+    const hair = HAIRS[look.hair % HAIRS.length];
+    const cloth = OUTFITS[look.outfit % OUTFITS.length];
+
+    const qOf = function (it) { return it ? it.q : -1; };
+    const lightOf = function (it) { return it ? CONFIG.quality[it.q].color : null; };
+    // 黑装本体画暗色，亮色只做描边和光效，才像“黑装”
+    const cOf = function (it) { return it ? (it.q === 6 ? '#392F4E' : CONFIG.quality[it.q].color) : null; };
+    const glowOf = function (it) { return it ? (it.q === 6 ? CONFIG.quality[6].color : CONFIG.quality[it.q].color) : null; };
+    const rimOf = function (it) { return it && it.q === 6 ? ' stroke="' + CONFIG.quality[6].color + '" stroke-width="1.2"' : ''; };
+    const wIt = eq && eq.weapon, aIt = eq && eq.armor, tIt = eq && eq.trinket;
+    const gIt = eq && eq.wing, pIt = eq && eq.pet;
+    const wL = qOf(wIt), aL = qOf(aIt), tL = qOf(tIt), gL = qOf(gIt), pL = qOf(pIt);
+    const wcol = cOf(wIt) || '#D3D9E4';
+    const acol = cOf(aIt), tcol = cOf(tIt), gcol = cOf(gIt), pcol = cOf(pIt);
+    const wglow = glowOf(wIt), aglow = glowOf(aIt), gglow = glowOf(gIt), pglow = glowOf(pIt), tglow = glowOf(tIt);
+    const CLOTH_DK = 'rgba(0,0,0,.22)';
+
+    // ---- 翅膀：层数随品质增加 ----
+    let wingSVG = '';
+    if (gcol) {
+      wingSVG = '<path d="M46 105 Q9 96 0 50 Q26 75 53 86 Z" fill="' + gcol + '"' + rimOf(gIt) + ' opacity=".95"/>' +
+                '<path d="M74 105 Q111 96 120 50 Q94 75 67 86 Z" fill="' + gcol + '"' + rimOf(gIt) + ' opacity=".95"/>' +
+                '<path d="M47 99 Q19 91 7 60 Q29 79 51 88 Z" fill="rgba(255,255,255,.16)"/>' +
+                '<path d="M73 99 Q101 91 113 60 Q91 79 69 88 Z" fill="rgba(255,255,255,.16)"/>';
+      if (gL === 6) {
+        wingSVG += '<path d="M48 96 Q24 88 12 62" stroke="rgba(237,233,255,.55)" stroke-width="1.2" fill="none"/>' +
+                   '<path d="M72 96 Q96 88 108 62" stroke="rgba(237,233,255,.55)" stroke-width="1.2" fill="none"/>';
+      }
+      if (gL >= 2) {
+        wingSVG += '<path d="M48 100 Q26 92 16 66 Q34 82 52 90 Z" fill="rgba(255,255,255,.24)"/>' +
+                   '<path d="M72 100 Q94 92 104 66 Q86 82 68 90 Z" fill="rgba(255,255,255,.24)"/>';
+      }
+      if (gL >= 4) {
+        wingSVG += '<path d="M24 76 l-8 3 l9 3 z" fill="' + gcol + '"' + rimOf(gIt) + '/>' +
+                   '<path d="M96 76 l8 3 l-9 3 z" fill="' + gcol + '"' + rimOf(gIt) + '/>';
+      }
+      if (gL >= 5) {
+        wingSVG += '<path d="M7 56 l-10 4 l10 5 z" fill="' + gcol + '"' + rimOf(gIt) + ' opacity=".95"/>' +
+                   '<path d="M113 56 l10 4 l-10 5 z" fill="' + gcol + '"' + rimOf(gIt) + ' opacity=".95"/>';
+      }
+      if (gL === 6) {
+        wingSVG += '<circle cx="12" cy="46" r="2" fill="' + gglow + '" opacity=".9"/>' +
+                   '<circle cx="108" cy="46" r="2" fill="' + gglow + '" opacity=".9"/>' +
+                   '<circle cx="60" cy="30" r="1.6" fill="' + gglow + '" opacity=".8"/>';
+      }
+    }
+
+    // ---- 宠物：站在脚边 ----
+    let petSVG = '';
+    if (pcol) {
+      petSVG = '<ellipse cx="100" cy="143" rx="11" ry="8.5" fill="' + pcol + '"' + rimOf(pIt) + '/>' +
+               '<path d="M93 137 l3.5 -7 l3.5 7 z" fill="' + pcol + '"/>' +
+               '<path d="M100 137 l3.5 -7 l3.5 7 z" fill="' + pcol + '"/>' +
+               '<circle cx="96.5" cy="142" r="1.7" fill="#191B20"/>' +
+               '<circle cx="104" cy="142" r="1.7" fill="#191B20"/>' +
+               '<ellipse cx="100" cy="146.5" rx="3.4" ry="2" fill="rgba(255,255,255,.28)"/>';
+      if (pL >= 3) petSVG += '<path d="M110 145 q8 -4 6 -11" stroke="' + pcol + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+      if (pL >= 5) petSVG += '<circle cx="100" cy="143" r="14" fill="' + pglow + '" opacity=".16"/>';
+    }
+
+    // ---- 武器 ----
+    const bladeW = 6, bladeX = 85.5;
+    let weapon = '';
+    if (look.weapon === 0) {
+      weapon = '<path d="M88.5 26 L93.4 43 L93.4 82 L83.6 82 L83.6 43 Z" fill="' + wcol + '"' + rimOf(wIt) + '/>' +
+               '<path d="M88.5 26 L93.4 43 L83.6 43 Z" fill="rgba(255,255,255,.22)"/>' +
+               '<rect x="86.2" y="45" width="1.5" height="34" rx=".7" fill="rgba(255,255,255,.5)"/>' +
+               '<rect x="89.6" y="46" width="1" height="32" rx=".5" fill="rgba(0,0,0,.22)"/>' +
+               '<rect x="76.8" y="82" width="23.4" height="4.6" rx="2.3" fill="#D8B27E"/>' +
+               '<circle cx="76.8" cy="84.3" r="2.3" fill="#EBCB93"/>' +
+               '<circle cx="100.2" cy="84.3" r="2.3" fill="#EBCB93"/>' +
+               '<rect x="85.8" y="86.6" width="5.4" height="12.6" rx="2.7" fill="#7A5637"/>' +
+               '<circle cx="88.5" cy="101.6" r="3.2" fill="' + wcol + '"' + rimOf(wIt) + '/>';
+    } else if (look.weapon === 1) {
+      weapon = '<rect x="87" y="38" width="4" height="56" rx="2" fill="#8A6242"/>' +
+               '<circle cx="89" cy="33" r="7.5" fill="' + wcol + '"' + rimOf(wIt) + '/>' +
+               '<circle cx="89" cy="33" r="3.2" fill="rgba(255,255,255,.85)"/>' +
+               '<rect x="84" y="90" width="10" height="4" rx="2" fill="#D8B27E"/>';
+    } else {
+      weapon = '<path d="M74 84 q0 -8 8 -8 q8 0 8 8 l0 14 q-8 4 -16 0 z" fill="' + wcol + '"' + rimOf(wIt) + '/>' +
+               '<path d="M78 84 q4 -5 8 0" stroke="rgba(255,255,255,.4)" stroke-width="1.6" fill="none"/>' +
+               '<rect x="79" y="95" width="6" height="8" rx="3" fill="#D8B27E"/>';
+    }
+    // 品质细节叠加
+    if (wL >= 1) weapon += '<circle cx="88.5" cy="84.3" r="2.4" fill="rgba(255,255,255,.85)"/>';
+    if (wL >= 2 && look.weapon === 0) {
+      weapon += '<rect x="90.4" y="47" width="1.2" height="32" fill="rgba(0,0,0,.2)"/>' +
+                '<rect x="86.2" y="62" width="4.6" height="1.3" fill="rgba(0,0,0,.26)"/>' +
+                '<rect x="86.2" y="72" width="4.6" height="1.3" fill="rgba(0,0,0,.26)"/>';
+    }
+    if (wL >= 3) {
+      weapon += '<rect x="80.4" y="26" width="16.2" height="58" rx="8" fill="' + wglow + '" opacity=".2"/>' +
+                '<circle cx="88.5" cy="56" r="1.4" fill="rgba(255,255,255,.8)"/>' +
+                '<circle cx="88.5" cy="68" r="1.4" fill="rgba(255,255,255,.8)"/>';
+    }
+    if (wL >= 4) {
+      weapon += '<path d="M79 85 q-7 -5 -10 1 q7 2 10 6 z" fill="' + wcol + '"' + rimOf(wIt) + '/>' +
+                '<path d="M98 85 q7 -5 10 1 q-7 2 -10 6 z" fill="' + wcol + '"' + rimOf(wIt) + '/>' +
+                '<path d="M80 78 l-4 -3 l5 -1 z" fill="#EBCB93"/>';
+    }
+    if (wL >= 5) {
+      weapon += '<circle cx="80" cy="52" r="1.7" fill="' + wglow + '" opacity=".95"/>' +
+                '<circle cx="97" cy="64" r="1.4" fill="' + wglow + '" opacity=".9"/>' +
+                '<circle cx="84" cy="30" r="1.2" fill="' + wglow + '" opacity=".85"/>';
+    }
+    if (wL === 6) {
+      weapon += '<ellipse cx="88.5" cy="62" rx="13" ry="30" fill="' + wglow + '" opacity=".14"/>' +
+                '<path d="M84 40 q3 -9 4.5 0 q-2 4 -4.5 0 z" fill="' + wglow + '" opacity=".85"/>' +
+                '<path d="M88 36 q3 -8 4.5 0 q-2 4 -4.5 0 z" fill="' + wglow + '" opacity=".7"/>';
+    }
+
+    // ---- 护甲：越高级越多部件 ----
+    let armorSVG = '';
+    if (acol) {
+      armorSVG = '<path d="M40 79 q20 -9 40 0 l0 26 q-20 9 -40 0 z" fill="' + acol + '"' + rimOf(aIt) + ' opacity=".78"/>' +
+                 '<path d="M40 79 q20 -9 40 0" stroke="' + (aL === 6 ? aglow : acol) + '" stroke-width="2.2" fill="none"/>';
+      if (aL >= 1) armorSVG += '<path d="M52 77 l8 8 l8 -8" stroke="' + CLOTH_DK + '" stroke-width="2.4" fill="none" stroke-linejoin="round"/>';
+      if (aL >= 2) armorSVG += '<ellipse cx="35.5" cy="83" rx="7" ry="6" fill="' + acol + '"' + rimOf(aIt) + '/>' +
+                               '<ellipse cx="84.5" cy="83" rx="7" ry="6" fill="' + acol + '"' + rimOf(aIt) + '/>';
+      if (aL >= 3) armorSVG += '<rect x="41" y="103" width="38" height="4.5" rx="2" fill="rgba(0,0,0,.3)"/>' +
+                               '<rect x="56.5" y="102" width="7" height="6.5" rx="2" fill="#D8B27E"/>';
+      if (aL >= 4) armorSVG += '<path d="M44 86 q16 7 32 0" stroke="rgba(255,255,255,.32)" stroke-width="1.3" fill="none"/>' +
+                               '<circle cx="60" cy="93" r="3.4" fill="#EBCB93" opacity=".95"/>';
+      if (aL >= 5) armorSVG += '<circle cx="60" cy="93" r="13" fill="' + aglow + '" opacity=".22"/>' +
+                               '<path d="M60 88 l1.8 4 l4.2 .3 -3.2 2.8 1 4.1 -3.8 -2.4 -3.8 2.4 1 -4.1 -3.2 -2.8 4.2 -.3 z" fill="#FFF3D8" opacity=".9"/>';
+      if (aL === 6) armorSVG += '<ellipse cx="60" cy="92" rx="24" ry="22" fill="' + aglow + '" opacity=".16"/>' +
+                                '<path d="M40 79 q20 -9 40 0" stroke="rgba(255,255,255,.55)" stroke-width="1.2" fill="none"/>';
+    }
+
+    // ---- 饰品：脖子上的宝石 ----
+    let gemSVG = '';
+    if (tcol) {
+      gemSVG = '<circle cx="60" cy="72" r="3.2" fill="' + tcol + '"' + rimOf(tIt) + '/>' +
+               '<circle cx="59" cy="71" r="1.1" fill="rgba(255,255,255,.8)"/>';
+      if (tL >= 2) gemSVG += '<circle cx="60" cy="72" r="6" fill="' + tglow + '" opacity=".25"/>';
+      if (tL >= 4) gemSVG += '<circle cx="60" cy="72" r="8.5" stroke="' + tglow + '" stroke-width="1" fill="none" opacity=".7"/>';
+      if (tL >= 5) gemSVG += '<ellipse cx="60" cy="72" rx="12" ry="5" stroke="' + tglow + '" stroke-width=".8" fill="none" opacity=".45" transform="rotate(-18 60 72)"/>';
+    }
+
+    // ---- 头发 ----
+    let hairSVG = '<path d="M38 54 Q36 26 60 26 Q84 26 82 54 Q75 42 60 39 Q45 42 38 54 Z" fill="' + hair + '"/>' +
+                  '<path d="M45 37 Q55 31 64 33" stroke="rgba(255,255,255,.2)" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+    if (look.style === 1) {
+      hairSVG += '<path d="M38 50 q-3 16 2 30 q4 -3 5 -12 q-3 -8 -2 -16 z" fill="' + hair + '"/>' +
+                 '<path d="M82 50 q3 16 -2 30 q-4 -3 -5 -12 q3 -8 2 -16 z" fill="' + hair + '"/>';
+    } else if (look.style === 2) {
+      hairSVG += '<path d="M62 27 q4 -12 12 -10 q-7 4 -6 12 z" fill="' + hair + '"/>';
+    }
+
+    return '' +
+      '<svg viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg">' +
+        // 地面阴影
+        '<ellipse cx="60" cy="149" rx="26" ry="5.5" fill="rgba(0,0,0,.3)"/>' +
+        '<ellipse cx="60" cy="148" rx="14" ry="3" fill="rgba(0,0,0,.22)"/>' +
+        wingSVG + petSVG +
+        // 腿 + 靴
+        '<rect x="50" y="114" width="8.5" height="24" rx="4" fill="#3A3F52"/>' +
+        '<rect x="61.5" y="114" width="8.5" height="24" rx="4" fill="#454B60"/>' +
+        '<path d="M47.2 134 h11.2 v7.6 q0 2.4 -2.4 2.4 h-8.8 z" fill="#232833"/>' +
+        '<path d="M61.6 134 h11.2 v10 h-8.8 q-2.4 0 -2.4 -2.4 z" fill="#232833"/>' +
+        '<rect x="47.6" y="135.4" width="7.6" height="1.5" rx=".7" fill="rgba(255,255,255,.16)"/>' +
+        '<rect x="63.4" y="135.4" width="7.6" height="1.5" rx=".7" fill="rgba(255,255,255,.16)"/>' +
+        // 躯干
+        '<path d="M38 78 q22 -6 44 0 l0 30 q-22 8 -44 0 z" fill="' + cloth + '"/>' +
+        '<path d="M38 96 q22 7 44 0 l0 12 q-22 8 -44 0 z" fill="' + CLOTH_DK + '"/>' +
+        armorSVG +
+        // 手臂 + 手
+        '<rect x="30.5" y="80" width="9" height="27" rx="4.5" fill="' + (acol || cloth) + '"/>' +
+        '<rect x="80.5" y="80" width="9" height="25.5" rx="4.5" fill="' + (acol || cloth) + '"/>' +
+        '<rect x="30.5" y="80" width="9" height="27" rx="4.5" fill="rgba(0,0,0,.12)"/>' +
+        '<rect x="80.5" y="80" width="9" height="25.5" rx="4.5" fill="rgba(0,0,0,.12)"/>' +
+        '<circle cx="35" cy="110" r="4.2" fill="' + skin + '"/>' +
+        '<circle cx="85" cy="107" r="4.2" fill="' + skin + '"/>' +
+        // 脖子 + 头
+        '<rect x="55.5" y="66" width="9" height="11" rx="3" fill="' + skin + '"/>' +
+        '<rect x="55.5" y="66" width="9" height="5" rx="2" fill="rgba(0,0,0,.14)"/>' +
+        gemSVG +
+        '<g transform="translate(0,4)">' + weapon + '</g>' +
+        '<circle cx="39.5" cy="53" r="4" fill="' + skin + '"/>' +
+        '<circle cx="80.5" cy="53" r="4" fill="' + skin + '"/>' +
+        '<circle cx="60" cy="50" r="21.5" fill="' + skin + '"/>' +
+        '<path d="M60 71 q-9 -1 -13 -6 q6 9 13 9 q7 0 13 -9 q-4 5 -13 6 z" fill="rgba(0,0,0,.06)"/>' +
+        hairSVG +
+        // 五官
+        '<ellipse cx="52.4" cy="50" rx="2.5" ry="3" fill="#242832"/>' +
+        '<ellipse cx="67.6" cy="50" rx="2.5" ry="3" fill="#242832"/>' +
+        '<circle cx="51.6" cy="48.9" r=".95" fill="#FFFFFF"/>' +
+        '<circle cx="66.8" cy="48.9" r=".95" fill="#FFFFFF"/>' +
+        '<ellipse cx="47" cy="56.5" rx="3.2" ry="1.8" fill="rgba(226,120,110,.22)"/>' +
+        '<ellipse cx="73" cy="56.5" rx="3.2" ry="1.8" fill="rgba(226,120,110,.22)"/>' +
+        '<path d="M55.5 58.5 q4.5 3.6 9 0" stroke="#2A2E38" stroke-width="1.9" fill="none" stroke-linecap="round"/>' +
+      '</svg>';
+  }
+
+  // 赤焰狼：蓝毛、蓝焰尾、竖耳、发光的眼睛
+  function wolfSVG(color) {
+    const DK = 'rgba(0,0,0,.22)';
+    const LT = 'rgba(255,255,255,.24)';
+    const FL = '#BFE0FF';
+    return '<svg viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><radialGradient id="wgAura"><stop offset="0" stop-color="#B9A8F5" stop-opacity=".38"/>' +
+        '<stop offset=".58" stop-color="#8E7BD8" stop-opacity=".16"/>' +
+        '<stop offset="1" stop-color="#8E7BD8" stop-opacity="0"/></radialGradient></defs>' +
+      '<circle cx="60" cy="92" r="56" fill="url(#wgAura)"/>' +
+      '<ellipse cx="60" cy="133" rx="34" ry="6.5" fill="rgba(0,0,0,.26)"/>' +
+      // 尾焰（两簇）
+      '<path d="M40 116 q-18 6 -26 -6 q-10 -16 0 -28 q-2 18 10 22 q-4 -13 9 -18 q-2 20 9 26 z" fill="' + color + '" opacity=".92"/>' +
+      '<path d="M30 104 q-8 -1 -12 -9 q7 3 10 1 q-5 -6 -2 -12 q3 9 8 12 z" fill="' + FL + '" opacity=".7"/>' +
+      // 四条腿（短一点，像小狼崽）
+      '<rect x="35" y="110" width="10" height="18" rx="5" fill="' + color + '"/>' +
+      '<rect x="49" y="112" width="10" height="16" rx="5" fill="' + color + '"/>' +
+      '<rect x="63" y="112" width="10" height="16" rx="5" fill="' + color + '"/>' +
+      '<rect x="77" y="110" width="10" height="18" rx="5" fill="' + color + '"/>' +
+      '<ellipse cx="40" cy="129" rx="6" ry="4" fill="' + DK + '"/>' +
+      '<ellipse cx="54" cy="129" rx="6" ry="4" fill="' + DK + '"/>' +
+      '<ellipse cx="68" cy="129" rx="6" ry="4" fill="' + DK + '"/>' +
+      '<ellipse cx="82" cy="129" rx="6" ry="4" fill="' + DK + '"/>' +
+      // 身体
+      '<ellipse cx="60" cy="101" rx="29" ry="18" fill="' + color + '"/>' +
+      '<ellipse cx="60" cy="107" rx="17" ry="10" fill="' + LT + '"/>' +
+      // 肩上的两簇火苗
+      '<path d="M41 88 q5 -9 11 -1 q-6 -3 -11 1 z" fill="' + FL + '" opacity=".8"/>' +
+      '<path d="M66 86 q4 -8 9 -1 q-5 -2 -9 1 z" fill="' + FL + '" opacity=".62"/>' +
+      // 耳朵（小三角，向外倾斜）
+      '<path d="M44 60 L36 39 L55 51 Z" fill="' + color + '"/>' +
+      '<path d="M76 60 L84 39 L65 51 Z" fill="' + color + '"/>' +
+      '<path d="M45 57 L40 45 L51 52 Z" fill="rgba(255,255,255,.38)"/>' +
+      '<path d="M75 57 L80 45 L69 52 Z" fill="rgba(255,255,255,.38)"/>' +
+      // 头
+      '<ellipse cx="60" cy="72" rx="21" ry="18" fill="' + color + '"/>' +
+      '<ellipse cx="60" cy="66" rx="15" ry="10" fill="rgba(255,255,255,.10)"/>' +
+      // 吻部 + 鼻 + 嘴
+      '<ellipse cx="60" cy="82" rx="11.5" ry="8" fill="rgba(255,255,255,.28)"/>' +
+      '<ellipse cx="60" cy="79" rx="3.4" ry="2.5" fill="#1D222B"/>' +
+      '<path d="M60 81.5 v3" stroke="#1D222B" stroke-width="1.4" opacity=".7"/>' +
+      '<path d="M55 86 q5 4.5 10 0" stroke="#1D222B" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".65"/>' +
+      // 眼睛（发光，带竖瞳）
+      '<path d="M43 68 q7 -6 14 -1 q-7 6 -14 1 z" fill="#EAF7FF"/>' +
+      '<path d="M77 68 q-7 -6 -14 -1 q7 6 14 1 z" fill="#EAF7FF"/>' +
+      '<ellipse cx="50" cy="68.4" rx="2" ry="2.8" fill="#1B2430"/>' +
+      '<ellipse cx="70" cy="68.4" rx="2" ry="2.8" fill="#1B2430"/>' +
+      // 眉（凶一点）
+      '<path d="M43 63 l10 2" stroke="rgba(20,28,40,.45)" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<path d="M77 63 l-10 2" stroke="rgba(20,28,40,.45)" stroke-width="1.8" stroke-linecap="round"/>' +
+      '</svg>';
+  }
+
+  function enemySVG(type, color, boss) {
+    if (type === PET_FOE.type) return wolfSVG(color);
+    const t = type % 4;
+    let wings = '';
+    if (t === 1) {
+      // 小鬼：头顶两只尖角
+      wings = '<path d="M44 60 Q37 41 47 34 Q51 47 60 53 Z" fill="' + color + '" opacity=".95"/>' +
+              '<path d="M76 60 Q83 41 73 34 Q69 47 60 53 Z" fill="' + color + '" opacity=".95"/>';
+    } else if (t === 3) {
+      // 蝙蝠：片状翅膀
+      wings = '<path d="M30 74 C18 62 8 54 2 46 C2 68 6 84 10 98 C16 104 24 106 30 106 Z" fill="' + color + '" opacity=".9"/>' +
+              '<path d="M90 74 C102 62 112 54 118 46 C118 68 114 84 110 98 C104 104 96 106 90 106 Z" fill="' + color + '" opacity=".9"/>';
+    }
+
+    let body = '';
+    let mouthY = 104;
+    if (t === 0) {
+      body = '<ellipse cx="60" cy="96" rx="40" ry="34" fill="' + color + '"/>' +
+             '<ellipse cx="60" cy="80" rx="20" ry="7" fill="rgba(255,255,255,.20)"/>';
+      mouthY = 112;
+    } else if (t === 1) {
+      body = '<circle cx="60" cy="86" r="34" fill="' + color + '"/>';
+      mouthY = 100;
+    } else if (t === 2) {
+      body = '<rect x="24" y="56" width="72" height="70" rx="18" fill="' + color + '"/>' +
+             '<rect x="34" y="66" width="52" height="9" rx="4.5" fill="rgba(255,255,255,.14)"/>';
+      mouthY = 104;
+    } else {
+      body = '<ellipse cx="60" cy="96" rx="34" ry="30" fill="' + color + '"/>' +
+             '<path d="M42 76 q18 -22 36 0 q-18 -8 -36 0 z" fill="rgba(0,0,0,.20)"/>';
+      mouthY = 108;
+    }
+
+    const face = '<circle cx="48" cy="84" r="6.5" fill="#FFFFFF"/>' +
+                 '<circle cx="72" cy="84" r="6.5" fill="#FFFFFF"/>' +
+                 '<circle cx="48" cy="85" r="3" fill="#1A1B1C"/>' +
+                 '<circle cx="72" cy="85" r="3" fill="#1A1B1C"/>' +
+                 '<path d="M53 ' + mouthY + ' q7 6 14 0" stroke="#1A1B1C" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".5"/>';
+
+    const crown = boss
+      ? '<path d="M37 45 l6 -17 l11 12 l6 -16 l6 16 l11 -12 l6 17 z" fill="#F0D08A" stroke="#B98C55" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<circle cx="60" cy="34" r="2.7" fill="#E0605E"/>' +
+        '<circle cx="45" cy="42" r="2" fill="#6FA8FF"/>' +
+        '<circle cx="75" cy="42" r="2" fill="#6FA8FF"/>'
+      : '';
+    const angry = boss
+      ? '<path d="M41 74 l12 5" stroke="#1A1B1C" stroke-width="2.6" stroke-linecap="round" opacity=".65"/>' +
+        '<path d="M79 74 l-12 5" stroke="#1A1B1C" stroke-width="2.6" stroke-linecap="round" opacity=".65"/>'
+      : '';
+    const aura = boss ? '<ellipse cx="60" cy="96" rx="54" ry="48" fill="' + color + '" opacity=".14"/>' : '';
+    const claws = (t === 0 || t === 2)
+      ? '<path d="M18 96 q-9 4 -12 12" stroke="' + color + '" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+        '<path d="M102 96 q9 4 12 12" stroke="' + color + '" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+        '<circle cx="8" cy="110" r="3.4" fill="' + color + '"/>' +
+        '<circle cx="112" cy="110" r="3.4" fill="' + color + '"/>'
+      : '';
+
+    return '<svg viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg">' +
+      '<ellipse cx="60" cy="140" rx="34" ry="7" fill="rgba(0,0,0,.25)"/>' +
+      aura + claws + wings + body + face + angry + crown + '</svg>';
+  }
+
+  // ---------- 8. 界面切换 ----------
+  const $ = function (id) { return document.getElementById(id); };
+  const screens = { create: 'screenCreate', home: 'screenHome', battle: 'screenBattle' };
+
+  function show(name) {
+    for (const k in screens) $(screens[k]).style.display = (k === name ? 'flex' : 'none');
+    if (name === 'home') $('screenHome').scrollTop = 0;
+  }
+
+  // ---------- 9. 捏人 ----------
+  function buildChips(kind, count, labels, colorList) {
+    let html = '';
+    for (let i = 0; i < count; i++) {
+      const on = S.look[kind] === i ? ' on' : '';
+      if (colorList) {
+        html += '<button class="chip sw' + on + '" data-k="' + kind + '" data-v="' + i +
+                '" style="background:' + colorList[i] + '"></button>';
+      } else {
+        html += '<button class="chip' + on + '" data-k="' + kind + '" data-v="' + i + '">' +
+                labels[i] + '</button>';
+      }
+    }
+    return html;
+  }
+
+  function renderCreate() {
+    $('createPreview').innerHTML = avatarSVG(S.look);
+    $('optStyle').innerHTML = buildChips('style', STYLE_NAMES.length, STYLE_NAMES);
+    $('optHair').innerHTML = buildChips('hair', HAIRS.length, null, HAIRS);
+    $('optSkin').innerHTML = buildChips('skin', SKINS.length, null, SKINS);
+    $('optOutfit').innerHTML = buildChips('outfit', OUTFITS.length, null, OUTFITS);
+    $('optWeapon').innerHTML = buildChips('weapon', WEAPON_NAMES.length, WEAPON_NAMES);
+  }
+
+  ['optStyle', 'optHair', 'optSkin', 'optOutfit', 'optWeapon'].forEach(function (id) {
+    $(id).addEventListener('click', function (e) {
+      const t = e.target;
+      if (!t || !t.getAttribute) return;
+      const k = t.getAttribute('data-k');
+      const v = t.getAttribute('data-v');
+      if (!k || v == null) return;
+      S.look[k] = Number(v);
+      renderCreate();
+    });
+  });
+
+  // ---------- 10. 营地渲染 ----------
+  function renderHome() {
+    const st = stats();
+    const b = st.base;
+
+    $('homeAvatar').innerHTML = avatarSVG(S.look, S.equip);
+    // 身上最强那件给主角打一层光晕：一眼看出穿得多好
+    let best = -1;
+    for (const s of SLOTS) if (S.equip[s] && S.equip[s].q > best) best = S.equip[s].q;
+    if (best >= 2) {
+      const c = CONFIG.quality[best].color;
+      $('homeAvatar').style.background = 'radial-gradient(62% 50% at 50% 62%, ' + c + '2E, rgba(0,0,0,0) 74%)';
+      $('homeAvatar').style.filter = best === 6 ? 'drop-shadow(0 0 10px ' + c + '88)' : 'none';
+    } else {
+      $('homeAvatar').style.background = 'none';
+      $('homeAvatar').style.filter = 'none';
+    }
+    $('homeName').textContent = S.name;
+    $('homeLv').textContent = S.level;
+    $('homePower').textContent = heroPower(st);
+    $('homeKills').textContent = S.kills;
+    $('homeBest').textContent = S.bestLv;
+    $('homeGold').textContent = S.gold;
+    $('homePotion').textContent = S.potions;
+    $('homeBag').textContent = S.bag.length + '/' + CONFIG.bagMax;
+
+    const need = expNeed();
+    $('homeExpTxt').textContent = S.exp + ' / ' + need;
+    $('homeExpBar').style.width = Math.min(100, S.exp / need * 100) + '%';
+
+    const s = st.set;
+    $('stHp').textContent = st.maxHp;
+    $('subHp').textContent = '基础 ' + b.hp + ' + 装备 ' + Math.round(st.eq.hp) +
+      (s.hpPct ? ' · 套装 +' + s.hpPct + '%' : '');
+
+    $('stAtk').textContent = st.atk;
+    $('subAtk').textContent = '基础 ' + b.atk + ' + 装备 ' + st.eq.atk +
+      (s.atkPct ? ' · 套装 +' + s.atkPct + '%' : '');
+
+    $('stCrit').textContent = Math.round(st.crit * 100) + '%';
+    $('subCrit').textContent = '基础 ' + Math.round(b.crit * 100) + '% + 装备 ' +
+      Math.round((st.eq.crit + s.crit) * 10) / 10 + '%';
+
+    $('stDr').textContent = Math.round(st.dr * 100) + '%';
+    $('stDodge').textContent = Math.round(st.dodge * 100) + '%';
+    $('stSteal').textContent = Math.round(st.steal * 100) + '%';
+
+    // 套装进度：只有身上有金装 / 黑装时才显示
+    let setHtml = '';
+    for (const a of setActive()) {
+      if (!a.count) continue;
+      setHtml += '<div style="color:' + a.color + ';font-weight:600;">' + a.name + '套装 ' +
+        a.count + '/' + a.maxNeed + '</div>';
+      if (a.tiers.length) {
+        setHtml += '<div class="dim">已生效：' + a.txt + '</div>';
+      } else {
+        setHtml += '<div class="dim">还没成套，同名的穿 2 件起</div>';
+      }
+      if (a.next) {
+        setHtml += '<div class="dim">再穿 ' + (a.next.need - a.count) + ' 件：' + a.next.txt + '</div>';
+      }
+    }
+    $('setBox').style.display = setHtml ? 'block' : 'none';
+    $('setBox').innerHTML = setHtml;
+
+    $('pityTxt').textContent = S.sinceBoss || 0;
+    $('bossPctTxt').textContent = Math.round(bossChanceNow() * 1000) / 10 + '%';
+
+    $('buyPotion').disabled = S.gold < CONFIG.economy.potionCost;
+
+    // 宠物蛋 / 赤焰狼 状态
+    const eggTip = $('eggTip');
+    if (S.eggLeft > 0) {
+      eggTip.style.display = 'block';
+      eggTip.textContent = '宠物蛋孵化中 ' + (CONFIG.encounter.petEggNeed - S.eggLeft) + '/' +
+        CONFIG.encounter.petEggNeed + ' · 再打赢 ' + S.eggLeft + ' 场就出赤焰狼';
+    } else if (S.equip.pet) {
+      eggTip.style.display = 'block';
+      const ps = PET_SKILLS[S.equip.pet.sp];
+      eggTip.textContent = '赤焰狼（永恒）在阵' +
+        (ps ? ' · ' + ps.text + ' +' + petVal(S.equip.pet) + '%' : '');
+    } else {
+      eggTip.style.display = 'none';
+    }
+
+    renderEquip();
+    renderBag();
+  }
+
+  function renderEquip() {
+    let html = '';
+    for (const s of SLOTS) {
+      const it = S.equip[s];
+      const col = it ? CONFIG.quality[it.q].color : '#5E646E';
+      html += '<div class="slot" data-slot="' + s + '">' +
+        '<div class="sq" style="border-color:' + col + '55;color:' + col + '">' + (it ? '★' : '空') + '</div>' +
+        '<div class="grow">' +
+          '<div class="sn" style="color:' + col + '">' + (it ? upName(it) : SLOT_NAME[s]) + '</div>' +
+          '<div class="sd">' + (it ? 'Lv.' + (it.from || 1) + ' · ' + itemLine(it) : (s === 'pet' ? '打怪 0.1% 概率遇到赤焰狼' : '还没有' + SLOT_NAME[s])) + '</div>' +
+        '</div>' +
+        '<div class="dim">›</div>' +
+      '</div>';
+    }
+    $('equipBox').innerHTML = html;
+  }
+
+  function renderBag() {
+    if (!S.bag.length) {
+      $('bagBox').innerHTML = '<div class="dim" style="padding:8px 0;line-height:1.6;">背包是空的，出门打怪就有机会掉装备</div>';
+      return;
+    }
+    const arr = S.bag.slice().sort(function (a, b) { return itemPower(b) - itemPower(a); });
+    let html = '';
+    for (const it of arr) {
+      const cur = S.equip[it.slot];
+      const diff = itemPower(it) - itemPower(cur || null);
+      const col = CONFIG.quality[it.q].color;
+      let tag = '≈ 差不多', cls = 'eq';
+      if (diff > 0.5) { tag = '↑ 更强'; cls = ''; }
+      else if (diff < -0.5) { tag = '↓ 更弱'; cls = 'dn'; }
+      html += '<div class="item" data-id="' + it.id + '">' +
+        '<span class="dot" style="background:' + col + '"></span>' +
+        '<span style="color:' + col + '">' + upName(it) + '</span>' +
+        '<span class="iv ' + cls + '">' + tag + '</span>' +
+      '</div>';
+    }
+    $('bagBox').innerHTML = html;
+  }
+
+  // ---------- 11. 装备操作 ----------
+  function findBagItem(id) {
+    for (let i = 0; i < S.bag.length; i++) if (S.bag[i].id === id) return i;
+    return -1;
+  }
+
+  function equipFromBag(id) {
+    const i = findBagItem(id);
+    if (i < 0) return;
+    const it = S.bag[i];
+    const cur = S.equip[it.slot];
+    S.bag.splice(i, 1);
+    if (cur) S.bag.push(cur);
+    S.equip[it.slot] = it;
+    save();
+    closeModal();
+    renderHome();
+  }
+
+  function doSell(id) {
+    const i = findBagItem(id);
+    if (i < 0) return;
+    const g = sellPrice(S.bag[i]);
+    // 把赤焰狼卖了，就当作没拥有过，以后还能再遇到
+    if (S.bag[i].slot === 'pet') S.petOwned = false;
+    S.bag.splice(i, 1);
+    S.gold += g;
+    save();
+    closeModal();
+    renderHome();
+    toast('出售 +' + g + ' 金币');
+  }
+
+  // 一键出售：只卖“不比身上强”的，绝不会卖掉更好的
+  function weakerBagItems() {
+    return S.bag.filter(function (it) {
+      const cur = S.equip[it.slot];
+      return itemPower(it) <= itemPower(cur || null) + 0.5;
+    });
+  }
+
+  function sellAllWeaker() {
+    const list = weakerBagItems();
+    if (!list.length) { toast('没有比身上弱的装备，不用卖'); return; }
+    let g = 0;
+    for (const it of list) g += sellPrice(it);
+    openModal('一键出售',
+      '背包里 ' + S.bag.length + ' 件装备中，有 ' + list.length + ' 件不比身上强。\n卖掉它们，共 +' + g + ' 金币。',
+      '出售 ' + list.length + ' 件', '取消',
+      function () {
+        const ids = {};
+        for (const it of list) ids[it.id] = 1;
+        S.bag = S.bag.filter(function (it) { return !ids[it.id]; });
+        S.gold += g;
+        save(); closeModal(); renderHome();
+        toast('出售 ' + list.length + ' 件，+' + g + ' 金币');
+      },
+      function () { closeModal(); });
+  }
+
+  function openItem(it) {
+    const cur = S.equip[it.slot];
+    const qn = CONFIG.quality[it.q].name;
+    let txt = qn + ' · ' + SLOT_NAME[it.slot] + '\n' + itemLine(it);
+    txt += '\n\n当前' + SLOT_NAME[it.slot] + '：' + (cur ? upName(cur) + '\n' + itemLine(cur) : '空');
+    txt += '\n\n战力 ' + Math.round(itemPower(cur)) + ' → ' + Math.round(itemPower(it));
+    txt += '\n（装在身上后可以花金币强化）';
+    openModal(upName(it), txt, '换上', '出售 +' + sellPrice(it) + ' 金',
+      function () { equipFromBag(it.id); },
+      function () { doSell(it.id); });
+  }
+
+  $('bagBox').addEventListener('click', function (e) {
+    let n = e.target;
+    while (n && n !== this && !n.getAttribute('data-id')) n = n.parentNode;
+    if (!n || n === this) return;
+    const id = Number(n.getAttribute('data-id'));
+    const i = findBagItem(id);
+    if (i >= 0) openItem(S.bag[i]);
+  });
+
+  function openEquip(slot) {
+    const it = S.equip[slot];
+    if (!it) { toast('这个位置还空着，去背包里挑一件'); return; }
+    const max = CONFIG.economy.upMax;
+    const up = it.up || 0;
+    const cost = upCost(it);
+    const maxed = up >= max;
+    const nxt = upValues(it, Math.min(max, up + 1));
+    const fake = Object.assign({}, it, nxt);
+
+    let txt = CONFIG.quality[it.q].name + ' · ' + SLOT_NAME[slot];
+    txt += '\n\n—— 等级 ——';
+    txt += '\nLv.' + (it.from || 1) + '（掉落时固定，强化不会改变等级）';
+    txt += '\n基础属性：' + itemLine(it, true);
+    const gi = growInfo(it);
+    if (gi) txt += '\n' + gi + '（穿着打怪自动成长）';
+    txt += '\n战力 ' + Math.round(itemPower(it));
+
+    // 套装：同名的才成套，宠物不算件数
+    const sdef = setOf(it);
+    if (sdef) {
+      let sa = null;
+      for (const x of setActive()) if (x.key === sdef.key) sa = x;
+      txt += '\n套装：' + sa.name + ' ' + sa.count + '/' + sa.maxNeed +
+        (sa.tiers.length ? '\n已生效：' + sa.txt : '\n（还没成套，同名的穿 2 件起）');
+    }
+
+    const bonus = Math.round(up * CONFIG.economy.upStep * 100);
+    txt += '\n\n—— 强化 ——';
+    txt += '\n+' + up + ' / ' + max + '（每级 +' + Math.round(CONFIG.economy.upStep * 100) + '% 基础属性' +
+           (up > 0 ? '，当前 +' + bonus + '%' : '') + '）';
+    if (!maxed) {
+      txt += '\n下一级：' + itemLine(fake, true);
+      txt += '\n花费：' + cost + ' 金（现有 ' + S.gold + '）';
+    } else {
+      txt += '\n已强化满级';
+    }
+    txt += '\n\n（点弹窗外空白处可关闭）';
+
+    openModal(upName(it), txt, maxed ? '已满级' : '强化 · ' + cost + ' 金', '卸下',
+      function () {
+        if (maxed) { toast('已经 +' + max + ' 满级了'); return; }
+        if (doUp(it)) openEquip(slot);
+      },
+      function () {
+        if (S.bag.length >= CONFIG.bagMax) { toast('背包满了，先出售几件'); return; }
+        S.bag.push(it);
+        S.equip[slot] = null;
+        save(); closeModal(); renderHome();
+      });
+  }
+
+  $('equipBox').addEventListener('click', function (e) {
+    let n = e.target;
+    while (n && n !== this && !n.getAttribute('data-slot')) n = n.parentNode;
+    if (!n || n === this) return;
+    openEquip(n.getAttribute('data-slot'));
+  });
+
+  $('buyPotion').addEventListener('click', function () {
+    if (S.gold < CONFIG.economy.potionCost) return;
+    S.gold -= CONFIG.economy.potionCost;
+    S.potions += 1;
+    save();
+    renderHome();
+  });
+
+  $('sellAllBtn').addEventListener('click', sellAllWeaker);
+
+  $('resetBtn').addEventListener('click', function () {
+    openModal('重新开始？', '等级、金币、装备全部清空，无法恢复。', '确定清空', '算了', function () {
+      S = newState();
+      try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(OLD_KEY); } catch (e) {}
+      closeModal();
+      renderCreate();
+      show('create');
+    }, closeModal);
+  });
+
+  // ---------- 12. 战斗 ----------
+  let B = null;
+
+  function enemyStats(lv, boss) {
+    const e = CONFIG.enemy;
+    const hp = Math.round((e.baseHp + e.hpPerFloor * lv + e.hpQuad * lv * lv) * (boss ? e.bossHpMul : 1));
+    const atk = Math.round((e.baseAtk + e.atkPerFloor * lv + e.atkQuad * lv * lv) * (boss ? e.bossAtkMul : 1));
+    return { hp: hp, atk: atk };
+  }
+
+  // 随机遇敌：普通怪在主角等级 ±10 内，BOSS 等级完全随机
+  // 当前 BOSS 概率：1% 起，70 场没打到 BOSS 后每场 +1%，击杀 BOSS 后归零
+  function bossChanceNow() {
+    const c = CONFIG.encounter;
+    const n = S.sinceBoss || 0;
+    const extra = Math.max(0, n - c.bossPityAfter) * c.bossPityStep;
+    return Math.min(1, c.bossChance + extra);
+  }
+
+  function rollEncounter() {
+    const c = CONFIG.encounter;
+    // 宠物先判：已经在孵蛋 / 已经有赤焰狼之后就不再刷，免得白捡一场硬仗
+    const petOk = !S.eggLeft && !S.petOwned;
+    if (petOk && Math.random() < c.petChance) {
+      return { boss: false, pet: true, lv: S.level, type: PET_FOE.type };
+    }
+    const boss = Math.random() < bossChanceNow();
+    let lv;
+    if (boss) {
+      lv = c.bossLvMin + Math.floor(Math.random() * (c.bossLvMax - c.bossLvMin + 1));
+    } else {
+      const span = c.lvRange * 2 + 1;
+      lv = S.level + Math.floor(Math.random() * span) - c.lvRange;
+      if (lv < 1) lv = 1;
+    }
+    return { boss: boss, pet: false, lv: lv, type: Math.floor(Math.random() * ENEMIES.length) };
+  }
+
+  function startBattle() {
+    S.sinceBoss = (S.sinceBoss || 0) + 1;   // 先记一场，再判概率
+    beginBattle(rollEncounter());
+  }
+
+  function beginBattle(enc) {
+    const isPet = !!enc.pet;
+    const t = isPet ? PET_FOE : ENEMIES[enc.type];
+    let es = enemyStats(enc.lv, enc.boss);
+    if (isPet) {
+      es = { hp: Math.round(es.hp * CONFIG.encounter.petHpMul),
+             atk: Math.round(es.atk * CONFIG.encounter.petAtkMul) };
+    }
+    const st = stats();
+
+    B = {
+      boss: enc.boss, pet: isPet, lv: enc.lv, type: enc.type,
+      name: (enc.boss ? '守卫·' : '') + t.name, color: t.color,
+      eMax: es.hp, eHp: es.hp, eAtk: es.atk,
+      pMax: st.maxHp, pHp: st.maxHp, pAtk: st.atk, crit: st.crit, dr: st.dr,
+      dodge: st.dodge, steal: st.steal,
+      truePct: st.set.truePct, dbl: st.set.dbl,
+      pt: 0, et: 0, cd: 0, over: false, log: []
+    };
+
+    $('foeBox').innerHTML = enemySVG(B.type, B.color, enc.boss || isPet);
+    $('battleFoeName').textContent = t.name + ' Lv.' + enc.lv;
+    $('battleFloor').textContent = isPet ? '★ 永恒宠物遭遇' : (enc.boss ? '⚠ BOSS 遭遇' : '野外遭遇');
+    $('battleHeroName').textContent = S.name;
+    $('battleHeroLv').textContent = 'Lv.' + S.level;
+
+    // 等级差提示
+    const gap = enc.lv - S.level;
+    const warn = $('foeWarn');
+    if (isPet) {
+      warn.style.display = 'block';
+      warn.style.color = '#9BC1FF';
+      warn.textContent = '赤焰狼与你同级 · 打赢掉蛋，孵 10 场';
+    } else if (gap >= CONFIG.encounter.warnGap) {
+      warn.style.display = 'block';
+      warn.style.color = '#EA6668';
+      warn.textContent = '⚠ 它比你高 ' + gap + ' 级，打不过可以点“撤退”，撤退不掉钱';
+    } else if (gap <= -CONFIG.encounter.warnGap) {
+      warn.style.display = 'block';
+      warn.style.color = '#7BD389';
+      warn.textContent = '它比你低 ' + (-gap) + ' 级，是送上门的经验';
+    } else {
+      warn.style.display = 'none';
+    }
+
+    logLine('遭遇 ' + t.name + ' Lv.' + enc.lv + '！', 'hi');
+    renderBattle();
+    show('battle');
+  }
+
+  function logLine(text, cls) {
+    if (!B) return;
+    B.log.push({ t: text, c: cls || '' });
+    if (B.log.length > 4) B.log.shift();
+    let html = '';
+    for (let i = 0; i < B.log.length; i++) html += '<div class="' + B.log[i].c + '">' + B.log[i].t + '</div>';
+    $('battleLog').innerHTML = html;
+  }
+
+  function renderBattle() {
+    if (!B) return;
+    $('foeHpBar').style.width = Math.max(0, B.eHp / B.eMax * 100) + '%';
+    $('foeHpTxt').textContent = Math.max(0, Math.ceil(B.eHp)) + ' / ' + B.eMax;
+    $('heroHpBar').style.width = Math.max(0, B.pHp / B.pMax * 100) + '%';
+    $('heroHpTxt').textContent = Math.max(0, Math.ceil(B.pHp)) + ' / ' + B.pMax;
+    $('potionBtn').textContent = '喝药 x' + S.potions;
+    $('skillBtn').textContent = B.cd > 0 ? '重击 ' + B.cd.toFixed(1) + 's' : '重击';
+    $('skillBtn').disabled = B.cd > 0 || B.over;
+  }
+
+  function shake(el) {
+    el.style.transform = 'translateX(4px)';
+    setTimeout(function () { el.style.transform = ''; }, 90);
+  }
+
+  // 一次挥击：独立判定暴击、吸血、真伤（多重攻击共用，所以特效每击都会走一遍）
+  function strike(mul, label) {
+    const base = B.pAtk * (0.9 + Math.random() * 0.2) * mul;
+    const crit = Math.random() < B.crit;
+    const dmg = Math.max(1, Math.round(base * (crit ? 1.8 : 1)));
+    B.eHp -= dmg;
+
+    // 吸血：每一击都按自身伤害回血
+    let stealTxt = '';
+    if (B.steal > 0 && B.pHp < B.pMax) {
+      const heal = Math.round(dmg * B.steal);
+      if (heal > 0) { B.pHp = Math.min(B.pMax, B.pHp + heal); stealTxt = '，吸血 +' + heal; }
+    }
+
+    logLine(label + dmg + (crit ? '（暴击）' : '') + stealTxt, crit ? 'hi' : 'good');
+
+    // 真伤：同样按这一击的攻击力比例附加，无视减伤
+    if (B.truePct > 0 && B.eHp > 0) {
+      const td = Math.max(1, Math.round(B.pAtk * B.truePct / 100 * mul));
+      B.eHp -= td;
+      logLine('套装真伤 ' + td, 'hi');
+    }
+    return dmg;
+  }
+
+  function playerAttack(skill) {
+    if (!B || B.over) return;
+    strike(skill ? CONFIG.skill.mul : 1, skill ? '重击命中 ' : '你攻击 ');
+    // 套装：双重攻击（50% 概率补一击，伤害 50%；这一击同样能暴击、能触发吸血和真伤，
+    // 但不会再触发第三次，避免无限连）
+    if (B.dbl > 0 && B.eHp > 0 && Math.random() * 100 < B.dbl) {
+      strike(0.5, '双重攻击 ');
+    }
+
+    shake($('foeBox'));
+    renderBattle();
+    addGrow('attack', 1);
+    if (B.eHp <= 0) winBattle();
+  }
+
+  function enemyAttack() {
+    if (!B || B.over) return;
+    // 翅膀闪避
+    if (B.dodge > 0 && Math.random() < B.dodge) {
+      logLine('你闪开了 ' + B.name + ' 的攻击', 'good');
+      renderBattle();
+      addGrow('dodge', 1);
+      return;
+    }
+    const raw = B.eAtk * (0.9 + Math.random() * 0.2);
+    const dmg = Math.max(1, Math.round(raw * (1 - B.dr)));
+    B.pHp -= dmg;
+    logLine(B.name + ' 反击 ' + dmg, 'bad');
+    renderBattle();
+    if (B.pHp <= 0) loseBattle();
+  }
+
+  function gainExp(n) {
+    S.exp += n;
+    let up = 0;
+    while (S.exp >= expNeed()) {
+      S.exp -= expNeed();
+      S.level += 1;
+      up += 1;
+    }
+    return up;
+  }
+
+  function winBattle() {
+    B.over = true;
+    const lv = B.lv, boss = B.boss, isPet = !!B.pet;
+
+    // 宠物特技：经验 / 金币 / 掉落率 / 品质
+    const petIt = S.equip.pet;
+    const pk = petIt && petIt.sp;
+    const pv = petIt ? petVal(petIt) : 0;
+    const gold = Math.round(killGold(lv, boss) * (pk === 'gold' ? 1 + pv / 100 : 1));
+    const exp = Math.round(killExp(lv, boss) * (pk === 'exp' ? 1 + pv / 100 : 1));
+    const dropAdd = pk === 'drop' ? pv / 100 : 0;
+    const luckAdd = pk === 'luck' ? pv / 100 : 0;
+
+    S.gold += gold;
+    S.kills += 1;
+    if (boss) { S.bossKills += 1; S.sinceBoss = 0; }   // 打完 BOSS，概率回归 1%
+    if (lv > S.bestLv) S.bestLv = lv;
+    addGrow('kill', boss ? 3 : 1);
+
+    const up = gainExp(exp);
+
+    // 掉落（宠物暂时不掉，只掉武器/护甲/饰品/翅膀）
+    let dropTxt = '';
+    const takeDrop = function () {
+      const it = makeItem(lv, boss, luckAdd);
+      const cur = S.equip[it.slot];
+      const better = !cur || itemPower(it) > itemPower(cur);
+      const head = '\n掉落：' + it.name + '（' + CONFIG.quality[it.q].name + '） ' + itemLine(it);
+      if (S.bag.length >= CONFIG.bagMax && !better) {
+        const g = sellPrice(it);
+        S.gold += g;
+        dropTxt += head + '\n背包已满，自动分解 +' + g + ' 金';
+      } else if (better) {
+        if (cur) S.bag.push(cur);
+        S.equip[it.slot] = it;
+        dropTxt += head + '\n✓ 比身上的强，已自动换上';
+      } else {
+        S.bag.push(it);
+        dropTxt += head + '\n已放进背包';
+      }
+      return it;
+    };
+    if (isPet) {
+      // 打赢赤焰狼：掉一颗宠物蛋，不按普通掉落算
+      if (!S.eggLeft && !S.petOwned) S.eggLeft = CONFIG.encounter.petEggNeed;
+    } else if (boss) {
+      const n = bossDropRoll();
+      for (let k = 0; k < n; k++) takeDrop();
+    } else if (Math.random() < CONFIG.dropChance + dropAdd) {
+      takeDrop();
+    }
+
+    // 宠物蛋：每打赢一场孵一场
+    let eggTxt = '';
+    if (!isPet && S.eggLeft > 0) {
+      S.eggLeft -= 1;
+      if (S.eggLeft <= 0) {
+        const pet = makeRedWolf();
+        S.eggLeft = 0;
+        S.petOwned = true;
+        if (!S.equip.pet) {
+          S.equip.pet = pet;
+          eggTxt = '\n宠物蛋孵化：赤焰狼加入，已自动上阵（' + itemLine(pet) + '）';
+        } else {
+          S.bag.push(pet);
+          eggTxt = '\n宠物蛋孵化：赤焰狼已放进背包';
+        }
+        toast('宠物蛋孵化：赤焰狼');
+      } else {
+        eggTxt = '\n宠物蛋孵化中 ' + (CONFIG.encounter.petEggNeed - S.eggLeft) + '/' + CONFIG.encounter.petEggNeed;
+      }
+    } else if (isPet) {
+      eggTxt = '\n获得宠物蛋：赤焰狼的蛋（再打赢 ' + CONFIG.encounter.petEggNeed + ' 场孵化）';
+    }
+
+    save();
+    renderBattle();
+
+    let txt = '击败 ' + lv + ' 级' + (isPet ? '赤焰狼' : (boss ? ' BOSS' : '怪')) +
+              '\n+' + gold + ' 金币 · +' + exp + ' 经验';
+    if (up > 0) txt += '\n升级！Lv.' + S.level + '（生命 +' + CONFIG.level.hpPerLv + '，攻击 +' + CONFIG.level.atkPerLv + '）';
+    txt += dropTxt + eggTxt;
+
+    openModal(isPet ? '收服赤焰狼' : '胜利', txt, '回营地', '再打一只', function () {
+      closeModal(); renderHome(); show('home');
+    }, function () {
+      closeModal(); startBattle();
+    }, true);
+  }
+
+  // 孵出来的赤焰狼：等阶固定为黑色（永恒），蓝色只是它的毛色
+  function makeRedWolf() {
+    const t = tierOf(S.level);
+    const m = CONFIG.quality[6].mul;   // 黑（永恒）
+    return {
+      id: S.nextId++, slot: 'pet', q: 6, tier: t, name: '赤焰狼',
+      atk: Math.round((2.5 + 1.3 * t) * m),
+      hp: 0, crit: 0, dr: 0, dodge: 0,
+      steal: Math.round((0.8 + 0.35 * t) * m * 10) / 10,
+      sp: 'drop', up: 0, base: null,
+      gkey: 'kill', gc: 0, glv: 0,     // 黑装成长：按击杀数升阶
+      from: S.level
+    };
+  }
+
+  function loseBattle() {
+    B.over = true;
+    const lv = B.lv, boss = B.boss;
+    const loseGold = Math.round(S.gold * CONFIG.encounter.deathGoldLoss);
+    S.gold -= loseGold;
+    const gain = Math.round(killExp(lv, boss) * 0.3);
+    const up = gainExp(gain);
+    save();
+
+    let txt = '你被 ' + lv + ' 级' + (B.pet ? '赤焰狼' : (boss ? ' BOSS' : '怪')) + ' 打倒了。';
+    if (loseGold > 0) txt += '\n掉了 ' + loseGold + ' 金币（只有一成）。';
+    txt += '\n安慰经验 +' + gain;
+    if (up > 0) txt += '\n升级！Lv.' + S.level;
+    txt += '\n下次遇到高太多级的，早点点“撤退”。';
+
+    openModal('战败', txt, '回营地', '再打一只', function () {
+      closeModal(); renderHome(); show('home');
+    }, function () {
+      closeModal(); startBattle();
+    }, true);
+  }
+
+  function usePotion() {
+    if (!B || B.over || S.potions <= 0) return;
+    if (B.pHp >= B.pMax) { logLine('生命已满，先别浪费药', ''); return; }
+    S.potions -= 1;
+    const heal = Math.round(B.pMax * CONFIG.economy.potionHeal);
+    B.pHp = Math.min(B.pMax, B.pHp + heal);
+    logLine('喝下药水，恢复 ' + heal + ' 生命', 'good');
+    save();
+    renderBattle();
+  }
+
+  $('skillBtn').addEventListener('click', function () {
+    if (!B || B.over || B.cd > 0) return;
+    B.cd = CONFIG.skill.cd;
+    playerAttack(true);
+  });
+  $('potionBtn').addEventListener('click', usePotion);
+  $('fleeBtn').addEventListener('click', function () {
+    // 战斗已经结束（结算弹窗被关掉了）时，这个按钮就是“回营地”的兜底出口
+    if (B && B.over) { closeModal(); renderHome(); show('home'); return; }
+    if (!B) return;
+    B.over = true;
+    const lv = B.lv;
+    renderHome();
+    show('home');
+    toast('从 ' + lv + ' 级怪手里跑掉了，什么都没损失');
+  });
+
+  // ---------- 13. 弹窗 / 提示 ----------
+  let modalAction = null, modalAlt = null, modalBackdropMain = false;
+
+  function openModal(title, text, btn, btn2, onMain, onAlt, backdropMain) {
+    $('modalTitle').textContent = title;
+    $('modalText').textContent = text;
+    $('modalBtn').textContent = btn;
+    $('modalBtn2').textContent = btn2 || '';
+    $('modalBtn2').style.display = btn2 ? 'inline-flex' : 'none';
+    modalAction = onMain || null;
+    modalAlt = onAlt || null;
+    modalBackdropMain = !!backdropMain;
+    $('modal').style.display = 'flex';
+  }
+  function closeModal() { $('modal').style.display = 'none'; modalAction = null; modalAlt = null; modalBackdropMain = false; }
+
+  let toastTimer = null;
+  function toast(msg) {
+    let el = document.getElementById('toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'toast';
+      el.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);' +
+        'background:rgba(30,33,40,.96);border:1px solid rgba(255,255,255,.12);color:#E9E9E4;' +
+        'font-size:13px;padding:10px 16px;border-radius:12px;z-index:40;opacity:0;transition:opacity .2s;' +
+        'pointer-events:none;max-width:80%;text-align:center;';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = '1';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.style.opacity = '0'; }, 1400);
+  }
+
+  $('modalBtn').addEventListener('click', function () { if (modalAction) modalAction(); });
+  $('modalBtn2').addEventListener('click', function () { if (modalAlt) modalAlt(); });
+  // 点灰底也能关弹窗；但战斗结算这种“必须选一个去向”的弹窗，点灰底等于点主按钮，避免卡在战斗页
+  $('modal').addEventListener('click', function (e) {
+    if (e.target !== this) return;
+    if (modalBackdropMain && modalAction) { modalAction(); return; }
+    closeModal();
+  });
+
+  // ---------- 14. 主循环 ----------
+  let lastTs = 0;
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    let dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    if (dt > 0.1) dt = 0.1;
+
+    if (B && !B.over && $('screenBattle').style.display === 'flex') {
+      B.cd = Math.max(0, B.cd - dt);
+      B.pt += dt;
+      B.et += dt;
+
+      if (B.pt >= CONFIG.level.interval) { B.pt -= CONFIG.level.interval; playerAttack(false); }
+      if (B && !B.over && B.et >= CONFIG.enemy.interval) { B.et -= CONFIG.enemy.interval; enemyAttack(); }
+      if (B) renderBattle();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- 15. 启动 ----------
+  const loaded = loadSave();
+  if (loaded) S = loaded;
+
+  $('startBtn').addEventListener('click', function () {
+    const v = ($('nameInput').value || '').trim();
+    if (v) S.name = v.slice(0, 8);
+    save();
+    renderHome();
+    show('home');
+  });
+
+  $('fightBtn').addEventListener('click', function () { startBattle(); });
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key === ' ' && $('screenBattle').style.display === 'flex') {
+      e.preventDefault();
+      if (B && !B.over && B.cd <= 0) { B.cd = CONFIG.skill.cd; playerAttack(true); }
+    }
+  });
+
+  if (loaded) { renderHome(); show('home'); }
+  else { renderCreate(); show('create'); }
+
+  // 截图用演示状态：?shot=home / ?shot=battle
+  try {
+    const q = (typeof location !== 'undefined' && location.search.match(/shot=(\w+)/) || [])[1];
+    if (q) {
+      S = newState();
+      S.name = '阿青'; S.level = 9; S.kills = 26; S.bossKills = 1; S.bestLv = 16;
+      S.gold = 260; S.potions = 3;
+      S.equip.weapon = makeItem(12, false); S.equip.weapon.slot = 'weapon';
+      S.equip.weapon.name = '秘银长枪'; S.equip.weapon.q = 2;
+      S.equip.weapon.atk = 26; S.equip.weapon.crit = 4.5; S.equip.weapon.hp = 0; S.equip.weapon.dr = 0;
+      S.equip.weapon.dodge = 0; S.equip.weapon.steal = 0; S.equip.weapon.base = null;
+      S.equip.armor = makeItem(12, false);
+      S.equip.armor.slot = 'armor'; S.equip.armor.name = '精钢锁甲'; S.equip.armor.q = 1;
+      S.equip.armor.hp = 96; S.equip.armor.dr = 7.6; S.equip.armor.atk = 0; S.equip.armor.crit = 0;
+      S.equip.armor.dodge = 0; S.equip.armor.steal = 0; S.equip.armor.base = null;
+      S.equip.trinket = makeItem(12, false);
+      S.equip.trinket.slot = 'trinket'; S.equip.trinket.name = '铜戒'; S.equip.trinket.q = 0;
+      S.equip.trinket.atk = 7; S.equip.trinket.crit = 3.9; S.equip.trinket.hp = 0; S.equip.trinket.dr = 0;
+      S.equip.trinket.dodge = 0; S.equip.trinket.steal = 0; S.equip.trinket.base = null;
+      S.equip.wing = makeItem(12, false);
+      S.equip.wing.slot = 'wing'; S.equip.wing.name = '玄晶羽翼'; S.equip.wing.q = 3;
+      S.equip.wing.crit = 3.2; S.equip.wing.dodge = 5.4;
+      S.equip.wing.atk = 0; S.equip.wing.hp = 0; S.equip.wing.dr = 0; S.equip.wing.steal = 0;
+      S.bag = [makeItem(11, false), makeItem(10, false), makeItem(9, true)];
+      renderHome();
+      show('home');
+      if (q === 'battle') startBattle();
+      if (q === 'pet') beginBattle({ boss: false, pet: true, lv: S.level, type: PET_FOE.type });
+      if (q === 'egg') { S.eggLeft = 4; renderHome(); }
+      if (q === 'up') openEquip('weapon');
+      if (q === 'set' || q === 'seteq' || q === 'setbattle') {
+        S.level = 32; S.gold = 1680; S.kills = 61;
+        const mkSet = function (slot, key) {
+          const t = tierOf(S.level), m = CONFIG.quality[6].mul;
+          const b = Math.min(4, Math.floor((t - 1) / 2));
+          const it = { id: S.nextId++, slot: slot, q: 6, tier: t, sk: key,
+            name: SET_BY_KEY[key].name + '·' + SLOT_BASE[slot][b],
+            atk: 0, hp: 0, crit: 0, dr: 0, dodge: 0, steal: 0,
+            up: 0, base: null, gkey: 'kill', gc: 34, glv: 1, sp: null, from: S.level };
+          if (slot === 'weapon') { it.atk = Math.round((6 + 3.4 * t) * m); it.crit = Math.round((0.8 + 0.45 * t) * m * 10) / 10; }
+          else if (slot === 'armor') { it.hp = Math.round((30 + 20 * t) * m); it.dr = Math.round((2 + 1.1 * t) * m * 10) / 10; }
+          else if (slot === 'trinket') { it.atk = Math.round((3 + 1.6 * t) * m); it.crit = Math.round((1.5 + 0.75 * t) * m * 10) / 10; }
+          else if (slot === 'wing') { it.crit = Math.round((0.8 + 0.4 * t) * m * 10) / 10; it.dodge = Math.round((2 + 0.9 * t) * m * 10) / 10; }
+          applyUp(it);
+          return it;
+        };
+        for (const s of DROP_SLOTS) S.equip[s] = mkSet(s, 'night');
+        S.equip.pet = makeRedWolf();
+        S.equip.pet.glv = 1;
+        applyUp(S.equip.pet);
+        renderHome();
+        show('home');
+        if (q === 'seteq') openEquip('weapon');
+        if (q === 'setbattle') {
+          beginBattle({ boss: true, pet: false, lv: S.level + 2, type: 3 });
+          B.eMax = B.eMax * 6; B.eHp = B.eMax; B.over = false;
+          for (let i = 0; i < 8 && B.eHp > 0; i++) playerAttack(false);
+          show('battle');
+        }
+      }
+    }
+  } catch (e) {}
+
+  requestAnimationFrame(loop);
+
+  // 自动化测试留口
+  window.__hero = {
+    S: function () { return S; }, B: function () { return B; },
+    startBattle: startBattle, stats: stats, CONFIG: CONFIG,
+    makeItem: makeItem, enemyStats: enemyStats, itemPower: itemPower,
+    rollEncounter: rollEncounter, killGold: killGold, killExp: killExp, tierOf: tierOf,
+    rollQuality: rollQuality, bossDropRoll: bossDropRoll, petVal: petVal,
+    sellPrice: sellPrice, weakerBagItems: weakerBagItems, sellAllWeaker: sellAllWeaker,
+    upCost: upCost, doUp: doUp, upValues: upValues, upName: upName, applyUp: applyUp,
+    addGrow: addGrow, growInfo: growInfo, growNeed: growNeed, ensureBase: ensureBase,
+    bossChanceNow: bossChanceNow, avatarSVG: avatarSVG,
+    beginBattle: beginBattle, winBattle: winBattle, enemySVG: enemySVG,
+    playerAttack: playerAttack,
+    makeRedWolf: makeRedWolf, PET_FOE: PET_FOE,
+    openEquip: openEquip, renderHome: renderHome,
+    setActive: setActive, setCount: setCount, setSum: setSum,
+    setLevel: function (n) { S.level = n; }
+  };
+})();
+</script>
+</body>
+</html>
